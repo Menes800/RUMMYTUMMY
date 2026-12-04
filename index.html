@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rummy – tallbrikkespill</title>
+<style>
+:root{color-scheme:dark;--bg:#10251f;--panel:#18362d;--panel2:#204438;--line:#315c4c;--text:#f2f5ec;--muted:#b5c9bd;--gold:#f3c86a;--cream:#ffffff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#353b38 0,#232927 42%,#151918 100%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button{font:inherit}
+.app{width:min(1180px,100%);margin:0 auto;padding:26px 20px 44px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 20px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(145deg,#f6d77e,#d89b3b);display:grid;place-items:center;color:#244332;font-weight:1000;font-size:25px;box-shadow:0 8px 24px #050d0a66}
+.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:10px;font-weight:800;color:var(--gold)}
+h1{font-size:27px;line-height:1.05;margin:4px 0 0;letter-spacing:-.04em}
+.header-actions{display:flex;align-items:center;gap:10px}
+.pill{border:1px solid #ffffff1d;background:#ffffff0b;color:var(--muted);padding:9px 13px;border-radius:99px;font-size:12px}
+.btn{border:0;border-radius:12px;padding:11px 16px;background:var(--gold);color:#203b2e;font-weight:850;cursor:pointer;transition:transform .15s,filter .15s,opacity .15s}
+.btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.secondary{background:#3a403c;color:var(--text);border:1px solid #626a64}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid #456658}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:18px;align-items:start}
+.main{min-width:0}
+.card{background:linear-gradient(165deg,#303633,#232927);border:1px solid #ffffff16;border-radius:20px;box-shadow:0 15px 38px #07130f40}.table-card{background:linear-gradient(145deg,#684a2e,#422f20 58%,#5b3f28);border:2px solid #967049;box-shadow:0 18px 42px #090b0a80,inset 0 1px 0 #d7b58335}.table-card .topline{background:#30241935;border-bottom-color:#d0ab7838}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 19px;border-bottom:1px solid #ffffff12}
+.section-title{font-size:13px;letter-spacing:.04em;text-transform:uppercase;font-weight:850;color:#e4eee5}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.stat{font-size:11px;color:var(--muted);padding:7px 10px;border-radius:9px;background:#ffffff09}
+.stat strong{color:var(--text);font-size:12px;margin-left:4px}
+.board{padding:12px;min-height:0}.table-frame{padding:14px;border:4px solid #906b43;border-radius:20px;background:linear-gradient(145deg,#765535,#4d3824 52%,#65482c);box-shadow:inset 0 1px 0 #e3c18c4d,inset 0 0 0 2px #3c2a1b,0 10px 22px #17100a55}
+.table-layout{display:grid;grid-template-columns:minmax(108px,.72fr) minmax(0,3fr) minmax(108px,.72fr);grid-template-rows:auto minmax(270px,1fr) auto;grid-template-areas:". north ." "west center east" "south south south";gap:12px;min-height:490px}.seat{min-width:0;padding:10px 12px;border-radius:14px;background:linear-gradient(155deg,#3a3e3a,#272c29);border:1px solid #b6977045;box-shadow:inset 0 1px 0 #ffffff0b}.seat.active{border-color:#f3c86a;box-shadow:0 0 0 2px #f3c86a35,inset 0 1px 0 #ffffff0b}.seat-north{grid-area:north;justify-self:center;width:min(360px,100%)}.seat-west{grid-area:west;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.seat-east{grid-area:east;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.seat-head{display:flex;align-items:center;gap:8px}.seat .avatar{width:30px;height:30px;border-radius:9px;font-size:11px;flex:0 0 auto}.seat-copy{min-width:0;flex:1}.seat-copy strong{display:block;font-size:12px}.seat-copy span{display:block;margin-top:2px;color:var(--muted);font-size:10px}.seat-count{color:var(--gold);font-size:11px;font-weight:850;white-space:nowrap}.seat-rack{display:flex;align-items:center;justify-content:center;margin-top:8px;padding-left:2px;min-height:29px}.back-tile{display:grid;place-items:center;width:21px;height:28px;margin-left:-5px;border:1px solid #dce5df;border-radius:5px;background:linear-gradient(145deg,#fff,#eaf0ec);color:#32634e;font-size:8px;font-weight:950;box-shadow:0 2px 4px #0003;position:relative}.back-tile:first-child{margin-left:0}.back-tile:after{content:"";position:absolute;inset:2px;border:1px solid #315d491c;border-radius:3px}.seat-west .seat-rack,.seat-east .seat-rack{flex-direction:column;padding:4px 0;margin:12px auto 0}.seat-west .back-tile,.seat-east .back-tile{width:25px;height:20px;margin:-5px 0 0}.seat-west .back-tile:first-child,.seat-east .back-tile:first-child{margin-top:0}.board-grid{grid-area:center;display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px;min-width:0;min-height:270px;padding:15px;border-radius:17px;border:2px solid #8bb59b45;background:radial-gradient(ellipse at 50% 40%,#24734f,#135338 62%,#0d422d);box-shadow:inset 0 10px 30px #071f14aa,inset 0 0 0 3px #ffffff0b}.hand-card{grid-area:south;margin-top:0;overflow:hidden;border:1px solid #c2a47b75;border-radius:15px;background:linear-gradient(150deg,#302c26,#222725);transition:border-color .2s,box-shadow .2s}.hand-card.active-rack{border-color:#f3c86a;box-shadow:0 0 0 2px #f3c86a35,0 8px 20px #0004}.hand-wrap{padding:12px 15px 14px}.rack-player{display:flex;align-items:center;gap:9px;margin-bottom:10px}.rack-player .avatar{width:30px;height:30px;border-radius:9px;font-size:11px}.rack-player strong{font-size:12px}.turn-chip{margin-left:auto;padding:6px 9px;border-radius:99px;background:#ffffff0a;border:1px solid #ffffff16;color:var(--muted);font-size:9px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}.active-rack .turn-chip{background:#f3c86a;color:#203b2e;border-color:#f3c86a}.hand{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;min-height:82px;padding:13px 12px 16px;border-radius:13px;border:1px solid #ffffff20;background:linear-gradient(180deg,#40382d,#2d2b27);box-shadow:inset 0 -7px 0 #1e1e1b,inset 0 1px 0 #ffffff0a}
+.empty{width:100%;min-height:190px;border:1px dashed #ffffff28;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:22px}
+.empty .spark{font-size:28px;margin-bottom:6px;color:var(--gold)}
+.empty strong{font-size:14px;color:#e9f0e7}
+.empty span{font-size:12px;margin-top:5px;max-width:310px;line-height:1.5}
+.meld{padding:10px 11px 11px;border-radius:14px;background:#10251f91;border:1px solid #ffffff18;min-width:158px;max-width:100%}
+.meld.pending{border-color:#e6bd5e88;background:#6b522522}
+.meld.target{border-color:#f3c86a;box-shadow:0 0 0 2px #f3c86a35}
+.target-btn{border:1px solid #ffffff22;border-radius:7px;background:#ffffff0b;color:var(--muted);padding:4px 7px;font-size:9px;font-weight:800;cursor:pointer;letter-spacing:0;text-transform:none}
+.target-btn.active{background:#f3c86a;color:#203b2e;border-color:#f3c86a}
+.board-edit-bar{display:none;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#30291f;border:1px solid #d4ad7355;color:#f1dfbd;font-size:11px;line-height:1.45}
+.board-edit-bar.visible{display:block}
+.meld-label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px;font-weight:800}
+.meld-label em{font-style:normal;color:var(--gold);letter-spacing:0}
+.tiles{display:flex;gap:5px;flex-wrap:wrap}
+.tile{width:39px;height:53px;border-radius:8px;background:#ffffff;color:#18352a;border:1px solid #dce5df;display:inline-flex;align-items:center;justify-content:center;position:relative;font-size:23px;font-weight:950;box-shadow:0 4px 9px #0005,inset 0 1px 0 #fff;user-select:none}
+.tile:after{content:"";position:absolute;inset:3px;border:1px solid #273d301c;border-radius:5px;pointer-events:none}
+.tile.blue{color:#246ac4}.tile.red{color:#d64141}.tile.black{color:#17212b}.tile.orange{color:#d8791f}
+.tile.joker{font-size:19px;color:#7655a5;background:#fbf7ff}
+.tile.joker small{font-size:7px;position:absolute;bottom:6px;letter-spacing:.08em}
+.tile-button{border:1px solid #dce5df;padding:0;background:#ffffff;border-radius:8px;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.tile-button:hover{transform:translateY(-4px)}
+.tile-button.selected{transform:translateY(-9px);filter:drop-shadow(0 6px 0 #f3c86a)}
+.side{padding:17px}.rules-panel{margin-top:14px;border:1px solid #ffffff16;border-radius:12px;background:#ffffff06;overflow:hidden}.rules-panel summary{padding:11px 12px;color:#e5eee6;font-size:12px;font-weight:800;cursor:pointer;list-style:none}.rules-panel summary::-webkit-details-marker{display:none}.rules-panel summary:after{content:"+";float:right;color:var(--gold);font-size:15px;line-height:12px}.rules-panel[open] summary:after{content:"−"}.rules-panel .rules{margin:0;padding:0 12px 13px}
+.side h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:1px 0 14px;color:#e6eee6}
+.opponents{display:grid;gap:9px}
+.player{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff0c}
+.player.active{background:#f3c86a12;border-color:#e8c35a80}
+.avatar{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#315845;color:#f3d179;font-weight:900;font-size:13px}
+.player-copy{min-width:0;flex:1}
+.player-copy strong{font-size:12px;display:block}
+.player-copy span{font-size:10px;color:var(--muted)}
+.player-count{font-size:12px;font-weight:850;color:var(--gold)}
+.status-box{margin-top:15px;padding:12px;border-radius:12px;background:#1a201e;border:1px solid #ffffff15;min-height:68px}
+.status-label{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:900;margin-bottom:5px}
+#status{font-size:12px;line-height:1.45;color:#e3ece3}
+.rules{margin-top:12px;color:var(--muted);font-size:11px;line-height:1.55}
+.rules strong{color:#e2ede3}
+.hand-card.active-rack{border-color:#f3c86a;box-shadow:0 0 0 2px #f3c86a35,0 8px 20px #0004}
+.rack-player{display:flex;align-items:center;gap:9px;margin-bottom:10px}.rack-player .avatar{width:30px;height:30px;border-radius:9px;font-size:11px}.rack-player strong{font-size:12px}.turn-chip{margin-left:auto;padding:6px 9px;border-radius:99px;background:#ffffff0a;border:1px solid #ffffff16;color:var(--muted);font-size:9px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}.active-rack .turn-chip{background:#f3c86a;color:#203b2e;border-color:#f3c86a}
+.hand-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hand-head .section-title{color:var(--gold)}
+.hand-hint{font-size:11px;color:var(--muted)}
+
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px;padding-top:14px;border-top:1px solid #ffffff12}
+.actions .btn{font-size:12px}
+.help{margin-top:12px;font-size:10px;color:#9fb5a7;line-height:1.5}
+.overlay{position:fixed;inset:0;background:#06100dd9;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+.overlay.show{display:flex}
+.dialog{width:min(420px,100%);text-align:center;padding:30px;border-radius:22px;background:#1a392e;border:1px solid #ffffff26;box-shadow:0 25px 90px #0008}
+.dialog .trophy{font-size:44px}
+.dialog h2{margin:8px 0;font-size:27px}
+.dialog p{color:var(--muted);font-size:14px;margin:0 0 20px}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.side{order:2}.table-layout{min-height:330px}.board{min-height:360px}}
+@media(max-width:560px){.app{padding:18px 12px 30px}header{align-items:flex-start}.logo{width:44px;height:44px}.brand{gap:10px}h1{font-size:22px}.pill{display:none}.header-actions .btn{padding:10px 12px;font-size:11px}.topline{align-items:flex-start;flex-direction:column}.stats{justify-content:flex-start}.board{padding:10px;min-height:0}.table-layout{grid-template-columns:84px minmax(0,1fr) 84px;grid-template-rows:auto minmax(240px,1fr) auto;grid-template-areas:". north ." "west center east" "south south south";gap:8px;min-height:0}.seat{padding:8px}.seat-count{font-size:10px}.seat-rack{margin-top:6px}.back-tile{width:18px;height:25px}.board-grid{min-height:240px;padding:10px;gap:8px}.tile{width:34px;height:47px;font-size:20px}.meld{min-width:142px}.side{padding:14px}.hand-wrap{padding:14px}.hand{gap:6px;padding:12px 9px 15px}.actions .btn{flex:1}.hand-hint{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand"><div class="logo">R</div><div><div class="eyebrow">Tallbrikkespill</div><h1>Rummy</h1></div></div>
+  <div class="header-actions"><div class="pill">1 spiller · 3 motspillere</div><button class="btn secondary" id="newGameTop">Nytt spill</button></div>
+</header>
+<div class="layout">
+  <main class="main">
+    <section class="card table-card">
+      <div class="topline">
+        <div class="section-title">Spillbord</div>
+        <div class="stats"><div class="stat">Bunken<strong id="stockCount">50</strong></div><div class="stat">Tur<strong id="turnText">Din tur</strong></div><div class="stat">Tid<strong id="timerText">60s</strong></div></div>
+      </div>
+      <div class="board"><div class="table-frame"><div class="board-edit-bar" id="boardHint"></div><div class="table-layout"><div class="seat seat-north" id="seatNorth"></div><div class="seat seat-west" id="seatWest"></div><div class="seat seat-east" id="seatEast"></div><div class="board-grid" id="board"></div>    <section class="hand-card" id="humanRack">
+      <div class="hand-wrap">
+        <div class="rack-player"><div class="avatar">DU</div><strong>Deg</strong><div class="turn-chip" id="humanTurnTag">Din tur</div></div><div class="hand-head"><div class="section-title">Brikkene dine <span id="handCount"></span></div><div class="hand-hint" id="selectHint">Velg brikker</div></div>
+        <div class="hand" id="hand"></div>
+        <div class="actions">
+          <button class="btn" id="layBtn">Legg ut valgte</button>
+          <button class="btn secondary" id="undoBtn">Ta tilbake utlegg</button>
+          <button class="btn secondary" id="rollbackBtn" style="display:none">Angre tur</button>
+          <button class="btn ghost" id="endBtn">Trekk brikke og avslutt tur</button>
+        </div>
+        <div class="help" id="helpText">Velg brikker og legg ut gyldige grupper eller rekker. Når du har åpnet, kan du også flytte brikker mellom gruppene på bordet.</div>
+      </div>
+    </section></div></div></div>
+    </section>
+
+  </main>
+  <aside class="card side">
+    <h2>Spillinfo</h2>
+    <div class="status-box"><div class="status-label">Spillmelding</div><div id="status">Din tur. Legg ut en gyldig gruppe, eller trekk en brikke.</div></div>
+    <details class="rules-panel"><summary>Regler og brikker</summary><div class="rules"><strong>Oppsett:</strong> 14 brikker hver. Gruppe = 3–4 like tall i ulike farger. Rekke = minst 3 tall på rad i samme farge; 1 kan ikke følge etter 13.<br><br><strong>Åpning:</strong> første utlegg må være minst 30 poeng fra egne brikker. Du kan ikke bruke bordbrikker før åpningen.<br><br><strong>Etter åpning:</strong> legg til, del opp og flytt brikker mellom grupper. Ved turens slutt må alle brikkene på bordet inngå i gyldige grupper, og du må ha spilt minst én brikke fra hånden.<br><br><strong>Joker:</strong> kan hentes ut etter åpning og må brukes i et nytt sett samme tur. Joker igjen på hånden ved slutt teller 30 poeng.<br><br><strong>Tur:</strong> 60 sekunder. Vanlig pass trekker én brikke og avslutter. Uferdig bord ved tidsavbrudd rulles tilbake og gir tre brikker i straff.</div></details>
+  </aside>
+</div>
+</div>
+<div class="overlay" id="overlay">
+  <div class="dialog"><div class="trophy">🏆</div><h2 id="resultTitle">Du vant!</h2><p id="resultText">Bra spilt.</p><button class="btn" id="playAgain">Spill igjen</button></div>
+</div>
+<script>
+(function(){
+"use strict";
+const colors=["blue","red","black","orange"];
+const colorNames={blue:"Blå",red:"Rød",black:"Svart",orange:"Oransje"};
+let players=[],stock=[],board=[],staged=[],selected=new Set(),current=0,busy=false,finished=false;
+let editingTable=false,workingBoard=null,turnStartBoard=[],turnStartHand=[],targetGroupId=null,nextGroupId=0;
+let timerSeconds=null,timerInterval=null,botTimerId=null,passesAtEmptyPool=0;
+const byId=id=>document.getElementById(id);
+function setStatus(message){byId("status").textContent=message}
+function cloneTile(tile){return {id:tile.id,value:tile.value,color:tile.color,jokerAs:tile.jokerAs?{value:tile.jokerAs.value,color:tile.jokerAs.color}:null}}
+function cloneBoard(groups){return groups.map(g=>({id:g.id,tiles:g.tiles.map(cloneTile)}))}
+function makeGroup(tiles){return {id:nextGroupId++,tiles:tiles.slice()}}
+function shuffle(list){for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list}
+function sortHand(hand){hand.sort((a,b)=>{const ca=a.color==="joker"?4:colors.indexOf(a.color),cb=b.color==="joker"?4:colors.indexOf(b.color);if(ca!==cb)return ca-cb;return a.value-b.value})}
+function makeBag(){let id=0;const bag=[];for(const color of colors){for(let copy=0;copy<2;copy++){for(let value=1;value<=13;value++)bag.push({id:id++,value,color,jokerAs:null})}}bag.push({id:id++,value:0,color:"joker",jokerAs:null},{id:id++,value:0,color:"joker",jokerAs:null});return shuffle(bag)}
+function drawFor(player,count){for(let i=0;i<count&&stock.length;i++)player.hand.push(stock.pop());sortHand(player.hand)}
+function newGame(){
+  stopClock();if(botTimerId){clearTimeout(botTimerId);botTimerId=null}
+  stock=makeBag();board=[];staged=[];selected=new Set();finished=false;busy=false;editingTable=false;workingBoard=null;
+  turnStartBoard=[];turnStartHand=[];targetGroupId=null;nextGroupId=0;passesAtEmptyPool=0;timerSeconds=null;
+  players=[{name:"Deg",hand:[],human:true,opened:false,score:0},{name:"Mia",hand:[],human:false,opened:false,score:0},{name:"Jonas",hand:[],human:false,opened:false,score:0},{name:"Sara",hand:[],human:false,opened:false,score:0}];
+  const picks=players.map(()=>stock.pop());const high=Math.max(...picks.map(t=>t.value));const candidates=picks.map((t,i)=>t.value===high?i:-1).filter(i=>i>=0);
+  current=candidates[Math.floor(Math.random()*candidates.length)];stock.push(...picks);shuffle(stock);
+  for(let n=0;n<14;n++)for(const p of players)p.hand.push(stock.pop());
+  players.forEach(p=>sortHand(p.hand));byId("overlay").classList.remove("show");
+  renderAll();
+  if(current===0){startHumanTurn();setStatus("Du trakk høyest og starter. Legg ut minst 30 poeng, eller trekk en brikke.");renderAll()}
+  else{busy=true;setStatus(players[current].name+" trakk høyest og starter.");renderAll();scheduleBot(650)}
+}
+function assignJokers(tiles,jokers,assignments){
+  const result={};const used=new Set();
+  for(const tile of jokers){
+    if(tile.jokerAs){
+      const fixed=tile.jokerAs;
+      if(!assignments.some(a=>a.value===fixed.value&&a.color===fixed.color)||used.has(fixed.value+":"+fixed.color))return null;
+      used.add(fixed.value+":"+fixed.color);result[tile.id]={value:fixed.value,color:fixed.color};
+    }
+  }
+  const available=assignments.filter(a=>!used.has(a.value+":"+a.color));
+  const unassigned=jokers.filter(t=>!t.jokerAs);
+  if(available.length<unassigned.length)return null;
+  unassigned.forEach((tile,i)=>{result[tile.id]={value:available[i].value,color:available[i].color}});
+  return result;
+}
+function meldCheck(tiles){
+  if(tiles.length<3)return null;
+  const natural=tiles.filter(t=>t.color!=="joker"),jokers=tiles.filter(t=>t.color==="joker");
+  let best=null;
+  if(tiles.length<=4&&natural.length>0){
+    const value=natural[0].value;const distinct=new Set(natural.map(t=>t.color));
+    if(natural.every(t=>t.value===value)&&distinct.size===natural.length){
+      const missing=colors.filter(c=>!distinct.has(c));
+      const assignments=missing.map(color=>({value,color}));
+      const jokerAssignments=assignJokers(tiles,jokers,assignments);
+      if(jokerAssignments){
+        const ordered=tiles.slice().sort((a,b)=>{const ca=a.color==="joker"?jokerAssignments[a.id].color:a.color;const cb=b.color==="joker"?jokerAssignments[b.id].color:b.color;return colors.indexOf(ca)-colors.indexOf(cb)})
+        best={kind:"Gruppe",points:value*tiles.length,displayTiles:ordered,jokerAssignments};
+      }
+    }
+  }
+  if(natural.length>0){
+    const color=natural[0].color;
+    if(natural.every(t=>t.color===color)){
+      const values=natural.map(t=>t.value);
+      if(new Set(values).size===values.length){
+        for(let start=1;start+tiles.length-1<=13;start++){
+          const end=start+tiles.length-1;
+          if(values.some(v=>v<start||v>end))continue;
+          const missing=[];for(let v=start;v<=end;v++)if(!values.includes(v))missing.push(v);
+          const assignments=missing.map(value=>({value,color}));
+          const jokerAssignments=assignJokers(tiles,jokers,assignments);
+          if(!jokerAssignments)continue;
+          const map=new Map(natural.map(t=>[t.value,t]));const ordered=[];
+          for(let v=start;v<=end;v++){const found=map.get(v);if(found)ordered.push(found);else ordered.push(jokers.find(j=>jokerAssignments[j.id].value===v))}
+          const candidate={kind:"Rekke",points:(start+end)*tiles.length/2,displayTiles:ordered,jokerAssignments};
+          if(!best||candidate.points>best.points)best=candidate;
+        }
+      }
+    }
+  }
+  return best;
+}
+function stampGroup(group){
+  const checked=meldCheck(group.tiles);if(!checked)return null;
+  for(const tile of group.tiles)if(tile.color==="joker")tile.jokerAs=checked.jokerAssignments[tile.id];
+  return checked;
+}
+function findMelds(hand){
+  const found=[],combo=[];
+  function visit(start){
+    for(let i=start;i<hand.length;i++){
+      combo.push(hand[i]);
+      if(combo.length>=3){const checked=meldCheck(combo);if(checked)found.push({tiles:combo.slice(),kind:checked.kind,points:checked.points,displayTiles:checked.displayTiles})}
+      if(combo.length<13)visit(i+1);
+      combo.pop();
+    }
+  }
+  visit(0);return found;
+}
+function bitCount(value){let count=0;while(value){value&=value-1;count++}return count}
+function openingMelds(hand,melds){
+  const index=new Map(hand.map((tile,i)=>[tile.id,i]));let states=new Map([[0,{mask:0,points:0,groups:[]}]]);
+  for(const meld of melds){
+    let mask=0;for(const tile of meld.tiles)mask|=(1<<index.get(tile.id));
+    const old=[...states.values()];
+    for(const state of old){if(state.mask&mask)continue;const nextMask=state.mask|mask;const next={mask:nextMask,points:state.points+meld.points,groups:state.groups.concat([meld])};const existing=states.get(nextMask);if(!existing||existing.points<next.points)states.set(nextMask,next)}
+  }
+  let best=null;
+  for(const state of states.values())if(state.points>=30&&(!best||bitCount(state.mask)>bitCount(best.mask)||(bitCount(state.mask)===bitCount(best.mask)&&state.points>best.points)))best=state;
+  return best?best.groups:null;
+}
+function removeTiles(hand,groups){const ids=new Set(groups.flatMap(g=>g.tiles.map(t=>t.id)));return hand.filter(t=>!ids.has(t.id))}
+function tileLabel(tile){
+  if(tile.color==="joker")return tile.jokerAs?"Joker ("+colorNames[tile.jokerAs.color]+" "+tile.jokerAs.value+")":"Joker";
+  return colorNames[tile.color]+" "+tile.value;
+}
+function makeTile(tile,button,selectedNow,editable){
+  const el=document.createElement(button?"button":"span");el.className="tile "+tile.color+(button?" tile-button":"")+(selectedNow?" selected":"");if(button)el.type="button";
+  if(tile.color==="joker"){el.textContent="★";const small=document.createElement("small");small.textContent="JOKER";el.appendChild(small)}
+  else el.textContent=String(tile.value);
+  el.setAttribute("aria-label",tileLabel(tile));
+  if(button&&editable)el.addEventListener("click",()=>toggleSelection(tile.id));
+  return el;
+}
+function renderMeld(group,pending,editable){
+  const checked=meldCheck(group.tiles);const card=document.createElement("div");
+  card.className="meld"+(pending?" pending":"")+(editable&&targetGroupId===group.id?" target":"");
+  const label=document.createElement("div");label.className="meld-label";
+  const kind=document.createElement("span");kind.textContent=checked?checked.kind:(group.tiles.length<3?"Uferdig":"Ugyldig");
+  const points=document.createElement("em");points.textContent=checked?checked.points+" poeng":"";
+  label.append(kind,points);
+  if(editable){
+    const target=document.createElement("button");target.type="button";target.className="target-btn"+(targetGroupId===group.id?" active":"");target.textContent=targetGroupId===group.id?"Mål valgt":"Velg mål";
+    target.addEventListener("click",event=>{event.stopPropagation();targetGroupId=group.id;renderAll()});label.appendChild(target);
+  }
+  card.appendChild(label);const tiles=document.createElement("div");tiles.className="tiles";
+  (checked?checked.displayTiles:group.tiles).forEach(tile=>tiles.appendChild(makeTile(tile,editable,selected.has(tile.id),editable)));
+  card.appendChild(tiles);return card;
+}
+function renderBoard(){
+  const area=byId("board");area.replaceChildren();const hint=byId("boardHint");
+  hint.classList.toggle("visible",editingTable);
+  if(editingTable){
+    hint.textContent=targetGroupId?"Mål valgt. Velg brikker fra hånden eller andre grupper, og trykk «Flytt valgte hit». Du kan også lage en ny gruppe.":"Klikk på brikker for å velge dem. Velg «Velg mål» på en gruppe for å legge brikker dit, eller lag en ny gruppe. Uferdige grupper kan stå slik mens du jobber.";
+  }else hint.textContent="";
+  const groups=editingTable?(workingBoard||[]):board;
+  if(!groups.length&&!staged.length){const empty=document.createElement("div");empty.className="empty";empty.innerHTML='<div class="spark">✦</div><strong>Bordet er klart</strong><span>Legg ut den første gyldige gruppen eller rekken. Første utlegg må være minst 30 poeng.</span>';area.appendChild(empty);return}
+  groups.forEach(group=>area.appendChild(renderMeld(group,false,editingTable)));
+  if(!editingTable)staged.forEach(group=>area.appendChild(renderMeld(group,true,false)));
+}
+function renderPlayers(){
+  const seats=[{index:3,id:"seatWest"},{index:1,id:"seatNorth"},{index:2,id:"seatEast"}];
+  seats.forEach(seatInfo=>{
+    const p=players[seatInfo.index];const seat=byId(seatInfo.id);seat.className="seat seat-"+seatInfo.id.slice(4).toLowerCase()+(seatInfo.index===current?" active":"");seat.replaceChildren();
+    const head=document.createElement("div");head.className="seat-head";
+    const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=p.name[0];
+    const copy=document.createElement("div");copy.className="seat-copy";
+    const name=document.createElement("strong");name.textContent=p.name;
+    const status=document.createElement("span");status.textContent=seatInfo.index===current?"Spiller nå":p.opened?"Har åpnet":"Må åpne med 30";
+    copy.append(name,status);
+    const count=document.createElement("div");count.className="seat-count";count.textContent=p.hand.length+" brikker";
+    head.append(avatar,copy,count);seat.appendChild(head);
+    const rack=document.createElement("div");rack.className="seat-rack";rack.setAttribute("aria-label",p.hand.length+" skjulte brikker");
+    const visible=Math.min(6,p.hand.length);
+    for(let n=0;n<visible;n++){const back=document.createElement("span");back.className="back-tile";back.textContent="R";back.setAttribute("aria-hidden","true");rack.appendChild(back)}
+    seat.appendChild(rack);
+  });
+}
+function renderHand(){
+  const area=byId("hand");area.replaceChildren();const active=current===0&&!busy&&!finished;const hand=players[0].hand;sortHand(hand);
+  hand.forEach(tile=>{const button=makeTile(tile,true,selected.has(tile.id),active);button.disabled=!active;area.appendChild(button)});
+  byId("handCount").textContent="("+hand.length+")";
+  byId("selectHint").textContent=selected.size?selected.size+" valgt · "+(editingTable?"velg nytt sett eller mål":"velg minst 3"):"Velg brikker";
+}
+function boardSignature(groups){
+  return groups.map(g=>g.tiles.map(t=>t.id+(t.jokerAs?":"+t.jokerAs.value+":"+t.jokerAs.color:"")).sort().join(",")).sort().join("|");
+}
+function tableChanged(){return editingTable&&boardSignature(workingBoard||[])!==boardSignature(turnStartBoard)}
+function renderActions(){
+  const active=current===0&&!busy&&!finished;const p=players[0];byId("humanRack").classList.toggle("active-rack",active);byId("humanTurnTag").textContent=active?"Din tur":"Venter";
+  if(editingTable&&p.opened){
+    byId("layBtn").textContent="Lag ny gruppe";byId("undoBtn").textContent="Flytt valgte hit";byId("rollbackBtn").style.display="inline-block";
+    byId("layBtn").disabled=!active||selected.size===0;byId("undoBtn").disabled=!active||selected.size===0||targetGroupId===null;
+    byId("endBtn").textContent=tableChanged()?"Kontroller og avslutt":"Trekk brikke og avslutt tur";
+  }else{
+    byId("layBtn").textContent="Legg ut valgte";byId("undoBtn").textContent="Ta tilbake utlegg";byId("rollbackBtn").style.display="none";
+    byId("layBtn").disabled=!active||selected.size<3;byId("undoBtn").disabled=!active||staged.length===0;
+    byId("endBtn").textContent=staged.length?"Legg ut og avslutt tur":"Trekk brikke og avslutt tur";
+  }
+  byId("endBtn").disabled=!active;byId("turnText").textContent=current===0?"Din tur":players[current].name;byId("stockCount").textContent=stock.length;
+  byId("timerText").textContent=timerSeconds===null?"—":timerSeconds+"s";
+}
+function renderAll(){renderPlayers();renderBoard();renderHand();renderActions()}
+function toggleSelection(id){if(current!==0||busy||finished)return;if(selected.has(id))selected.delete(id);else selected.add(id);renderAll()}
+function startHumanTurn(){
+  if(current!==0||finished)return;
+  busy=false;selected.clear();targetGroupId=null;staged=[];
+  editingTable=players[0].opened;
+  if(editingTable){turnStartBoard=cloneBoard(board);turnStartHand=players[0].hand.map(cloneTile);workingBoard=cloneBoard(board)}
+  else{workingBoard=null;turnStartBoard=[];turnStartHand=[]}
+  startClock();renderAll();
+}
+function stopClock(){if(timerInterval){clearInterval(timerInterval);timerInterval=null}}
+function startClock(){stopClock();timerSeconds=60;renderActions();timerInterval=setInterval(()=>{if(timerSeconds===null)return;timerSeconds--;if(timerSeconds<=0){timerSeconds=0;byId("timerText").textContent="0s";timeExpired()}else byId("timerText").textContent=timerSeconds+"s"},1000)}
+function stageSelected(){
+  if(current!==0||busy||finished||players[0].opened)return;
+  const chosen=players[0].hand.filter(t=>selected.has(t.id));const checked=meldCheck(chosen);
+  if(!checked){setStatus("De valgte brikkene danner ikke en gyldig gruppe eller rekke.");return}
+  const group=makeGroup(chosen);stampGroup(group);players[0].hand=players[0].hand.filter(t=>!selected.has(t.id));staged.push(group);selected.clear();sortHand(players[0].hand);
+  const total=staged.reduce((sum,g)=>sum+meldCheck(g.tiles).points,0);
+  setStatus(total<30?"Utlegget er "+total+" av 30 poeng. Legg til flere gyldige grupper.":"Du har minst 30 poeng. Avslutt turen for å åpne.");renderAll();
+}
+function restoreStaged(){staged.forEach(g=>{for(const tile of g.tiles)if(tile.color==="joker")tile.jokerAs=null;players[0].hand.push(...g.tiles)});staged=[];selected.clear();sortHand(players[0].hand)}
+function undoStaged(){
+  if(current!==0||busy||finished)return;
+  if(editingTable){rollbackTable();return}
+  if(!staged.length)return;restoreStaged();setStatus("Utlegget er tatt tilbake.");renderAll();
+}
+function selectedItems(){
+  const result=[];
+  if(editingTable){
+    for(const group of workingBoard||[])for(const tile of group.tiles)if(selected.has(tile.id))result.push({tile,source:"board",groupId:group.id});
+  }
+  for(const tile of players[0].hand)if(selected.has(tile.id))result.push({tile,source:"hand",groupId:null});
+  return result;
+}
+function moveSelectedToNew(){
+  if(!editingTable||current!==0||busy||finished)return;
+  const items=selectedItems();if(!items.length){setStatus("Velg minst én brikke først.");return}
+  const ids=new Set(items.map(item=>item.tile.id));
+  for(const item of items)if(item.source==="board"&&item.tile.color==="joker")item.tile.jokerAs=null;
+  for(const group of workingBoard)group.tiles=group.tiles.filter(tile=>!ids.has(tile.id));
+  workingBoard=workingBoard.filter(group=>group.tiles.length>0);
+  players[0].hand=players[0].hand.filter(tile=>!ids.has(tile.id));
+  workingBoard.push(makeGroup(items.map(item=>item.tile)));selected.clear();targetGroupId=null;sortHand(players[0].hand);
+  setStatus("Brikkene er flyttet til en ny gruppe. Fortsett å bygge til alle gruppene er gyldige.");renderAll();
+}
+function moveSelectedToTarget(){
+  if(!editingTable||current!==0||busy||finished||targetGroupId===null)return;
+  const targetId=targetGroupId;const items=selectedItems().filter(item=>!(item.source==="board"&&item.groupId===targetId));
+  if(!items.length){setStatus("Velg brikker fra hånden eller fra en annen gruppe.");return}
+  const ids=new Set(items.map(item=>item.tile.id));
+  for(const item of items)if(item.source==="board"&&item.tile.color==="joker")item.tile.jokerAs=null;
+  for(const group of workingBoard)group.tiles=group.tiles.filter(tile=>!ids.has(tile.id));
+  workingBoard=workingBoard.filter(group=>group.tiles.length>0);
+  players[0].hand=players[0].hand.filter(tile=>!ids.has(tile.id));
+  const target=workingBoard.find(group=>group.id===targetId);
+  if(!target){setStatus("Målgruppen ble fjernet. Lag en ny gruppe med de valgte brikkene.");renderAll();return}
+  target.tiles.push(...items.map(item=>item.tile));selected.clear();sortHand(players[0].hand);
+  setStatus("Brikkene er flyttet til målgruppen. Du kan fortsatt splitte og flytte flere.");renderAll();
+}
+function rollbackTable(){
+  if(!editingTable)return;board=cloneBoard(turnStartBoard);players[0].hand=turnStartHand.map(cloneTile);workingBoard=cloneBoard(turnStartBoard);
+  selected.clear();targetGroupId=null;sortHand(players[0].hand);setStatus("Denne turens flyttinger er angret.");renderAll();
+}
+function tileIds(groups){return new Set(groups.flatMap(group=>group.tiles.map(tile=>tile.id)))}
+function validateWorkingBoard(){
+  if(!workingBoard||!workingBoard.length)return {ok:false,message:"Bordet må inneholde gyldige grupper."};
+  const seen=new Set();
+  for(const group of workingBoard){
+    if(group.tiles.length<3)return {ok:false,message:"En gruppe har færre enn tre brikker. Flytt dem videre eller angre turen."};
+    const checked=meldCheck(group.tiles);if(!checked)return {ok:false,message:"En gruppe på bordet er ugyldig. Flytt brikker eller angre turen."};
+    for(const tile of group.tiles){if(seen.has(tile.id))return {ok:false,message:"En brikke er brukt mer enn én gang."};seen.add(tile.id)}
+  }
+  const required=tileIds(turnStartBoard);for(const id of required)if(!seen.has(id))return {ok:false,message:"Alle brikkene som lå på bordet, må fortsatt inngå i en gyldig gruppe."};
+  const startingHandIds=new Set(turnStartHand.map(tile=>tile.id));const playedIds=[...startingHandIds].filter(id=>!players[0].hand.some(tile=>tile.id===id));
+  if(!playedIds.length)return {ok:false,message:"Du må bruke minst én brikke fra hånden når du legger om bordet."};
+  for(const id of playedIds)if(!seen.has(id))return {ok:false,message:"Alle brikkene du har lagt ut fra hånden må være med i gyldige grupper."};
+  for(const group of workingBoard)stampGroup(group);
+  return {ok:true};
+}
+function tilePoints(tile){return tile.color==="joker"?30:tile.value}
+function finish(winnerIndex,exhausted){
+  stopClock();if(botTimerId){clearTimeout(botTimerId);botTimerId=null}finished=true;busy=false;editingTable=false;workingBoard=null;timerSeconds=null;
+  const totals=players.map(p=>p.hand.reduce((sum,tile)=>sum+tilePoints(tile),0));let lines=[];
+  if(exhausted){
+    const low=totals[winnerIndex];let winnerScore=0;
+    players.forEach((p,i)=>{if(i===winnerIndex)return;const difference=totals[i]-low;p.score=-difference;winnerScore+=difference});
+    players[winnerIndex].score=winnerScore;
+  }else{
+    const winnerScore=totals.reduce((sum,value,i)=>sum+(i===winnerIndex?0:value),0);
+    players.forEach((p,i)=>p.score=i===winnerIndex?winnerScore:-totals[i]);
+  }
+  lines=players.map(p=>p.name+": "+(p.score>=0?"+":"")+p.score+" poeng");
+  byId("resultTitle").textContent=winnerIndex===0?"Du vant!":players[winnerIndex].name+" vant!";
+  byId("resultText").textContent=exhausted?players[winnerIndex].name+" hadde lavest brikkeverdi da ingen kunne spille videre. Poeng: "+lines.join(" · "):"Poeng for runden: "+lines.join(" · ");
+  byId("overlay").classList.add("show");setStatus(players[winnerIndex].name+" vant runden.");renderAll();
+}
+function endByLowest(){let winner=0;let lowest=Infinity;players.forEach((p,i)=>{const total=p.hand.reduce((sum,t)=>sum+tilePoints(t),0);if(total<lowest){lowest=total;winner=i}});finish(winner,true)}
+function beginBotTurns(message){
+  stopClock();timerSeconds=null;editingTable=false;workingBoard=null;turnStartBoard=[];turnStartHand=[];staged=[];selected.clear();targetGroupId=null;
+  current=(current+1)%players.length;busy=true;renderAll();setStatus(message+" Motspillerne spiller …");scheduleBot(550);
+}
+function completeHumanTurn(played,message){
+  const p=players[0];if(p.hand.length===0){finish(0,false);return}
+  if(played)passesAtEmptyPool=0;
+  else if(stock.length===0){passesAtEmptyPool++;if(passesAtEmptyPool>=players.length){endByLowest();return}}
+  else passesAtEmptyPool=0;
+  beginBotTurns(message);
+}
+function endHumanTurn(){
+  if(current!==0||busy||finished)return;const p=players[0];
+  if(!p.opened){
+    if(staged.length){
+      const total=staged.reduce((sum,g)=>sum+meldCheck(g.tiles).points,0);
+      if(total<30){setStatus("Første melding må være minst 30 poeng. Legg til grupper eller ta tilbake utlegget.");return}
+      for(const group of staged){stampGroup(group);board.push(group)}staged=[];p.opened=true;selected.clear();editingTable=false;
+      stopClock();setStatus("Første melding godkjent.");renderAll();completeHumanTurn(true,"Du åpnet med minst 30 poeng.");return;
+    }
+    if(stock.length){drawFor(p,1);setStatus("Du trakk én brikke.");}
+    else setStatus("Bunken er tom. Du passer.");
+    stopClock();completeHumanTurn(false,"Turen er over.");return;
+  }
+  if(editingTable&&tableChanged()){
+    const validation=validateWorkingBoard();if(!validation.ok){setStatus(validation.message);return}
+    const startingHandIds=new Set(turnStartHand.map(tile=>tile.id));const playedIds=[...startingHandIds].filter(id=>!p.hand.some(tile=>tile.id===id));
+    if(!playedIds.length){setStatus("Du må legge ut minst én brikke fra hånden. Ellers kan du angre og trekke.");return}
+    board=cloneBoard(workingBoard);editingTable=false;workingBoard=null;selected.clear();targetGroupId=null;stopClock();renderAll();completeHumanTurn(true,"Bordet er gyldig og turen er godkjent.");return;
+  }
+  if(stock.length){drawFor(p,1);setStatus("Du trakk én brikke.");}
+  else setStatus("Bunken er tom. Du passer.");
+  editingTable=false;workingBoard=null;selected.clear();targetGroupId=null;stopClock();completeHumanTurn(false,"Turen er over.");
+}
+function timeExpired(){
+  stopClock();const p=players[0];
+  if(editingTable&&tableChanged()){
+    board=cloneBoard(turnStartBoard);p.hand=turnStartHand.map(cloneTile);workingBoard=null;editingTable=false;selected.clear();targetGroupId=null;drawFor(p,3);
+    setStatus("Tiden er ute. Bordet er gjenopprettet, og du trekker tre straffebrikker.");renderAll();completeHumanTurn(false,"Tidsavbrudd: tre brikker i straff.");
+  }else{
+    if(editingTable){board=cloneBoard(turnStartBoard);p.hand=turnStartHand.map(cloneTile);workingBoard=null;editingTable=false}
+    if(staged.length)restoreStaged();selected.clear();targetGroupId=null;if(stock.length)drawFor(p,1);
+    setStatus("Tiden er ute. Turen avsluttes med ett trekk fra bunken.");renderAll();completeHumanTurn(false,"Tidsavbrudd.");
+  }
+}
+function tryExtendBoard(p){
+  let played=false,progress=true;
+  while(progress){
+    progress=false;
+    for(let i=0;i<p.hand.length&&!progress;i++){
+      const tile=p.hand[i];
+      for(const group of board){
+        const check=meldCheck(group.tiles.concat([tile]));
+        if(check){group.tiles.push(tile);stampGroup(group);p.hand.splice(i,1);played=true;progress=true;break}
+      }
+    }
+  }
+  return played;
+}
+function botTurn(p){
+  let played=false;
+  if(p.opened){
+    let options=findMelds(p.hand).sort((a,b)=>b.tiles.length-a.tiles.length||b.points-a.points);
+    while(options.length){
+      const meld=options[0];const group=makeGroup(meld.tiles);stampGroup(group);board.push(group);p.hand=removeTiles(p.hand,[meld]);played=true;
+      options=findMelds(p.hand).sort((a,b)=>b.tiles.length-a.tiles.length||b.points-a.points);
+    }
+    if(tryExtendBoard(p))played=true;
+  }else{
+    const options=findMelds(p.hand);const opening=openingMelds(p.hand,options);
+    if(opening){for(const meld of opening){const group=makeGroup(meld.tiles);stampGroup(group);board.push(group)}p.hand=removeTiles(p.hand,opening);p.opened=true;played=true}
+  }
+  if(!played&&stock.length)drawFor(p,1);sortHand(p.hand);return played;
+}
+function scheduleBot(delay){if(botTimerId)clearTimeout(botTimerId);botTimerId=setTimeout(runBot,delay)}
+function runBot(){
+  botTimerId=null;if(finished)return;const p=players[current];const poolBefore=stock.length;const played=botTurn(p);
+  if(!p.hand.length){finish(current,false);return}
+  if(played)passesAtEmptyPool=0;else if(stock.length===0){passesAtEmptyPool++;if(passesAtEmptyPool>=players.length){endByLowest();return}}else passesAtEmptyPool=0;
+  const message=played?p.name+" la ut brikker.":poolBefore>0?p.name+" trakk én brikke.":p.name+" passer; bunken er tom.";
+  current=(current+1)%players.length;
+  if(current===0){busy=false;startHumanTurn();setStatus("Din tur. Legg ut, eller del og flytt brikker på bordet.");renderAll()}
+  else{renderAll();setStatus(message);scheduleBot(500)}
+}
+byId("layBtn").addEventListener("click",()=>editingTable?moveSelectedToNew():stageSelected());
+byId("undoBtn").addEventListener("click",()=>editingTable?moveSelectedToTarget():undoStaged());
+byId("rollbackBtn").addEventListener("click",rollbackTable);
+byId("endBtn").addEventListener("click",endHumanTurn);
+byId("newGameTop").addEventListener("click",newGame);
+byId("playAgain").addEventListener("click",newGame);
+newGame();
+})();
+</script>
+</body>
+</html>
