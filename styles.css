@@ -395,3 +395,28 @@ body.table-focus .focus-status{display:block;min-width:0;flex:1;font-size:12px;l
   body.table-focus .topline{flex-wrap:wrap}
 }
 @media(max-width:560px){#focusBtn{padding:7px;font-size:10px}.header-actions{flex-wrap:wrap;justify-content:flex-end}}
+
+/* V5 — competitions and controls. Keep the screen-first V4.2 table. */
+.league-status{margin:12px 0;font-size:14px;color:var(--text);font-weight:600}
+.league-table-wrap{overflow:auto;margin:14px 0}
+.league-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+.league-table th,.league-table td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.league-table th:nth-child(2),.league-table td:nth-child(2){text-align:left;width:100%}
+.league-table th{color:var(--muted);font-weight:600}
+.league-up td:first-child{color:#9fe8aa}.league-down td:first-child{color:#ff9f98}
+.league-you{background:#d5c39720;color:#fff0c5;font-weight:700}
+.league-bracket{display:grid;gap:7px}.league-bracket div,.trophy-line,.form-row{padding:8px 10px;border-left:2px solid #a4b3a0;background:#ffffff06;margin:5px 0;font-size:12px}
+.trophy-line{border-left-color:var(--gold)}
+.result-scores{display:grid;gap:0;margin:10px 0 13px;text-align:left}
+.result-score{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.result-you{background:#d5c39714;border-left:3px solid var(--gold);font-weight:700}
+.result-score strong{font-variant-numeric:tabular-nums;font-size:16px}
+.positive{color:#abedb9}.negative{color:#ffaba4}
+.result-reward{font-weight:700;color:#e9d29e;font-size:17px;min-height:22px;margin:9px 0 14px;animation:rewardIn .3s ease-out}
+@keyframes rewardIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.dialog{width:min(465px,100%);max-height:calc(100dvh - 38px);overflow:auto}
+.dialog p{margin-bottom:10px}
+#analysisBtn{display:block;width:100%;margin:0 0 12px}
+.result-analysis{text-align:left;padding:10px;border:1px solid var(--line);border-radius:4px;margin:0 0 13px}
+.result-analysis p{font-size:12px;margin:0 0 7px}.analysis-row{font-size:11px;color:var(--muted);padding:5px 0;border-top:1px solid var(--line)}
+.selection-box{position:fixed;z-index:30;pointer-events:none;border:1px solid #ffe293;background:#ffe29320}
