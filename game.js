@@ -386,10 +386,27 @@ function apply(groups,extra){if(++attempts>max)return false;const all=groups.fla
 single:for(const g of candidates){for(const t of hand){if(attempts>=singleBudget)break single;if(apply([g],[t]))return true}}
 if(expert){for(const g of candidates.slice(0,10)){for(let i=0;i<Math.min(hand.length,8);i++)for(let j=i+1;j<Math.min(hand.length,8);j++){if(attempts>=36)break;if(apply([g],[hand[i],hand[j]]))return true}}for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++)for(const t of hand.slice(0,5)){if(attempts>=max)return false;if(candidates[i].tiles.length+candidates[j].tiles.length>14)continue;if(attempts>=54)break;if(apply([candidates[i],candidates[j]],[t]))return true}if(board.length<=3&&board.flatMap(g=>g.tiles).length<=17){for(const t of hand.slice(0,6))if(apply(board.slice(),[t]))return true}}
 return false}
+function tryJokerSwap(p){
+ if(p.hand.length<3)return false;
+ for(const group of board){
+  const check=meldCheck(group.tiles);if(!check)continue;
+  for(const joker of group.tiles.filter(t=>t.color==="joker")){
+   const fixed=check.jokerAssignments[joker.id];if(!fixed)continue;
+   const replacement=p.hand.find(t=>t.color===fixed.color&&t.value===fixed.value);if(!replacement)continue;
+   const next=group.tiles.map(t=>t.id===joker.id?replacement:t);if(!meldCheck(next))continue;
+   const freed={...joker,jokerAs:null},available=p.hand.filter(t=>t.id!==replacement.id).concat(freed);
+   const options=findMelds(available,500).filter(m=>m.tiles.some(t=>t.id===joker.id)).sort((a,b)=>b.tiles.length-a.tiles.length||b.points-a.points);
+   const best=options[0];if(!best)continue;
+   group.tiles=next;stampGroup(group);const fresh=makeGroup(best.tiles);stampGroup(fresh);board.push(fresh);
+   const used=new Set([replacement.id,...best.tiles.map(t=>t.id)]);p.hand=p.hand.filter(t=>!used.has(t.id));return true;
+  }
+ }return false;
+}
 function botTurn(p){
 let played=false;const level=botLevel(p),threatened=players.some(q=>q!==p&&q.hand.length<=4);
 const put=melds=>{for(const m of melds){const g=makeGroup(m.tiles);stampGroup(g);board.push(g)}if(melds.length){p.hand=removeTiles(p.hand,melds);played=true}};
 if(p.opened){
+if((level==="master"||level==="expert"||p.style==="joker")&&tryJokerSwap(p))played=true;
 const options=findMelds(p.hand);
 if(level==="master")put(globalThis.RummyAI.masterPlan(p.hand,options,p.style,threatened));else if(level==="hard"||level==="expert")put(globalThis.RummyAI.plan(p.hand,options,p.style,threatened,level==="expert"));
 else if(options.length){options.sort((a,b)=>globalThis.RummyAI.score(b,p.style,threatened)-globalThis.RummyAI.score(a,p.style,threatened));
