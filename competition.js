@@ -25,7 +25,7 @@ if(type===0){const x=9+h%3;const hand=run(c,x,3);p={opened:false,hand,groups:[],
 if(type===1){const g=run(c,a+1,3),hand=[[c,a],[c,a+4]];p={opened:true,hand,groups:[g],solution:[run(c,a,5)],goal:"Utvid rekken i begge ender.",difficulty:"Lett"}}
 if(type===2){const g=group(v,rest),hand=[[c,v],...run(d,a,3)];p={opened:true,hand,groups:[g],solution:[group(v,colors),run(d,a,3)],goal:"Fullfør gruppen og lag en ny rekke.",difficulty:"Middels"}}
 if(type===3){const g=run(c,a,7),hand=[[c,a+3]];p={opened:true,hand,groups:[g],solution:[run(c,a,4),run(c,a+3,4)],goal:"Del den lange rekken i to, ved å bruke brikken din.",difficulty:"Middels"}}
-if(type===4){const g=[[c,a],[c,a+1],["joker",0]],hand=[[c,a+2],[d,v],[d,v+1]];p={opened:true,hand,groups:[g],solution:[run(c,a,3),[[d,v],[d,v+1],["joker",0]]],goal:"Erstatt jokeren og bruk den i en ny rekke.",difficulty:"Vanskelig"}}
+if(type===4){const g=[[c,a+1],[c,a+2],["joker",0]],hand=[[c,a+3],[d,v],[d,v+1]];p={opened:true,hand,groups:[g],solution:[run(c,a+1,3),[[d,v],[d,v+1],["joker",0]]],goal:"Erstatt jokeren og bruk den i en ny rekke.",difficulty:"Vanskelig"}}
 if(type===5){const g=run(c,a,6),g2=group(a+2,rest),hand=[[c,a+2],[c,a+3],[d,a+3],[d,a+4]];p={opened:true,hand,groups:[g,g2],solution:[run(c,a,6),group(a+2,colors),run(d,a+2,3)],goal:"Omorganiser bordet til tre gyldige grupper.",difficulty:"Vanskelig"};/* use duplicate c,a+3 in a second run; replace template with verified split + group */
 const g3=run(c,a,7),hand3=[[c,a+3],...group(v,rest)];p={opened:true,hand:hand3,groups:[g3],solution:[run(c,a,4),run(c,a+3,4),group(v,rest)],goal:"Del rekken og legg ut en ny gruppe samme tur.",difficulty:"Vanskelig"}}
 return p}
