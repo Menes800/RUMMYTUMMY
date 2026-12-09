@@ -60,8 +60,31 @@ function giveHint(){if(!canHint())return;const p=players[0];let m=null;markedHin
 function openReplay(){if(!replays.length)return;replayWasPaused=paused;paused=true;stopClock();if(botTimerId){clearTimeout(botTimerId);botTimerId=null}replayIndex=replays.length-1;byId("replayOverlay").classList.add("show");renderReplay()}
 function renderReplay(){const frame=replays[replayIndex];if(!frame)return;byId("replayDescription").textContent=(replayIndex+1)+" / "+replays.length+" · "+frame.message+" · "+frame.counts.map(p=>p.name+": "+p.count).join(" · ");const b=byId("replayBoard");b.replaceChildren();for(const g of frame.groups)b.append(renderMeld(g,false,false));const h=document.createElement("div");h.className="meld";const title=document.createElement("div");title.textContent="Din hånd";h.append(title);const tiles=document.createElement("div");tiles.className="tiles";for(const t of frame.hand||[])tiles.append(makeTile(t,false,false,false));h.append(tiles);b.append(h);byId("replayPrev").disabled=replayIndex===0;byId("replayNext").disabled=replayIndex===replays.length-1}
 function closeReplay(){byId("replayOverlay").classList.remove("show");if(!replayWasPaused&&!finished){paused=false;if(current===0)startClock(true);else scheduleBot(settings.speed);renderAll()}}
-function positionFree(area,cards){const live=new Set(cards.map(card=>String(card.dataset.groupId)));for(const id of Object.keys(groupPositions))if(!live.has(id))delete groupPositions[id];const surface=document.createElement("div");surface.className="free-surface";area.append(surface);cards.forEach(card=>surface.append(card));let x=8,y=8,rowH=0,maxX=0,maxY=0;const w=Math.max(340,area.clientWidth||700);for(const card of cards){const width=card.offsetWidth||180,height=card.offsetHeight||100;const id=card.dataset.groupId;let pos=groupPositions[id];if(!pos){if(x+width>w-8&&x>8){x=8;y+=rowH+10;rowH=0}pos={x,y};groupPositions[id]=pos;x+=width+10;rowH=Math.max(rowH,height)}else{if(pos.y>=y){y=pos.y;x=pos.x+width+10;rowH=Math.max(rowH,height)}}card.style.left=pos.x+"px";card.style.top=pos.y+"px";maxX=Math.max(maxX,pos.x+width+12);maxY=Math.max(maxY,pos.y+height+12)}surface.style.width=Math.max(w-24,maxX)+"px";surface.style.height=Math.max(260,maxY)+"px"}
-function placeGroup(e){if(draggedGroup===null)return;e.preventDefault();e.stopPropagation();const area=byId("board");const surface=area.querySelector(".free-surface");if(!surface)return;const rect=surface.getBoundingClientRect();groupPositions[draggedGroup]={x:Math.max(0,Math.round(e.clientX-rect.left-18)),y:Math.max(0,Math.round(e.clientY-rect.top-12))};draggedGroup=null;renderAll()}
+function positionFree(area,cards){
+const live=new Set(cards.map(card=>String(card.dataset.groupId)));
+for(const id of Object.keys(groupPositions))if(!live.has(id))delete groupPositions[id];
+const surface=document.createElement("div");surface.className="free-surface";area.append(surface);cards.forEach(card=>surface.append(card));
+const w=Math.max(340,area.clientWidth||700),occupied=[];let maxX=0,maxY=0;
+const collides=(x,y,width,height)=>occupied.some(p=>x<p.x+p.width+8&&x+width+8>p.x&&y<p.y+p.height+8&&y+height+8>p.y);
+for(const card of cards){
+const id=String(card.dataset.groupId),width=card.offsetWidth||180,height=card.offsetHeight||100;
+let pos=groupPositions[id];if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y)||collides(pos.x,pos.y,width,height)){
+pos=null;const xs=[8,...occupied.map(p=>p.x+p.width+10)].sort((a,b)=>a-b),ys=[8,...occupied.map(p=>p.y+p.height+10)].sort((a,b)=>a-b);
+outer:for(const y of ys)for(const x of xs){if(x!==8&&x+width>w-8)continue;if(!collides(x,y,width,height)){pos={x,y};break outer}}
+if(!pos)pos={x:8,y:maxY+10};}
+groupPositions[id]=pos;occupied.push({...pos,width,height});card.style.left=pos.x+"px";card.style.top=pos.y+"px";maxX=Math.max(maxX,pos.x+width+12);maxY=Math.max(maxY,pos.y+height+12);
+}
+surface.style.width=Math.max(w-24,maxX)+"px";surface.style.height=Math.max(260,maxY)+"px";
+}
+function placeGroup(e){
+if(draggedGroup===null)return;e.preventDefault();e.stopPropagation();const area=byId("board"),surface=area.querySelector(".free-surface");if(!surface)return;
+const rect=surface.getBoundingClientRect(),card=[...surface.children].find(c=>String(c.dataset.groupId)===String(draggedGroup));
+const x=Math.max(0,Math.round((e.clientX-rect.left-18)/4)*4),y=Math.max(0,Math.round((e.clientY-rect.top-12)/4)*4);
+const width=card?.offsetWidth||180,height=card?.offsetHeight||100;
+const collision=[...surface.children].some(c=>{if(c===card)return false;const p=groupPositions[c.dataset.groupId];return p&&x<p.x+c.offsetWidth+8&&x+width+8>p.x&&y<p.y+c.offsetHeight+8&&y+height+8>p.y});
+if(!collision)groupPositions[draggedGroup]={x,y};else setStatus("Gruppene trenger litt avstand. Slipp på en ledig plass.");
+draggedGroup=null;renderAll();
+}
 
 function activeHuman(){return started&&!paused&&current===0&&!busy&&!finished}
 function sound(type){if(settings.sound!=="on")return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.type="sine";o.frequency.value=type==="win"?660:type==="draw"?240:420;g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.13);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.14)}catch{}}
