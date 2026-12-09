@@ -94,7 +94,7 @@ draggedGroup=null;renderAll();
 function activeHuman(){return started&&!paused&&current===0&&!busy&&!finished}
 function sound(type){if(settings.sound!=="on")return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume().catch(()=>{});const now=audio.currentTime;if(type==="win"){[440,554,659].forEach((hz,i)=>{const o=audio.createOscillator(),gain=audio.createGain(),t=now+i*.075;o.frequency.value=hz;gain.gain.setValueAtTime(.035,t);gain.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(gain);gain.connect(audio.destination);o.start(t);o.stop(t+.2)});return}const duration=type==="draw"?.07:.045,buf=audio.createBuffer(1,Math.floor(audio.sampleRate*duration),audio.sampleRate),data=buf.getChannelData(0);for(let i=0;i<data.length;i++){const t=i/data.length;data[i]=(Math.random()*2-1)*Math.exp(-t*12)*.19+Math.sin(t*60)*Math.exp(-t*18)*.12}const src=audio.createBufferSource(),filter=audio.createBiquadFilter();filter.type="lowpass";filter.frequency.value=type==="draw"?1000:2500;src.buffer=buf;src.connect(filter);filter.connect(audio.destination);src.start(now)}catch{}}
 function log(message){history.unshift(message);history=history.slice(0,45);renderExtras()}
-function applyTheme(){for(const t of ["blue","brown","night","royal","gold","burgundy","slate"])document.body.classList.toggle("theme-"+t,settings.theme===t&&unlocked(t));for(const t of ["dark","ivory","porcelain","stone"])document.body.classList.toggle("tile-"+t,settings.tile===t&&unlocked(t));document.body.classList.toggle("reduced-motion",settings.motion==="off");document.body.style.setProperty?.("--tilew", "clamp(28px, "+(2.65*settings.size)+"vw, "+(44*settings.size)+"px)")}
+function applyTheme(){document.body.style.setProperty("--rack-scale",String(settings.size||1));for(const t of ["blue","brown","night","royal","gold","burgundy","slate"])document.body.classList.toggle("theme-"+t,settings.theme===t&&unlocked(t));for(const t of ["dark","ivory","porcelain","stone"])document.body.classList.toggle("tile-"+t,settings.tile===t&&unlocked(t));document.body.classList.toggle("reduced-motion",settings.motion==="off");document.body.style.setProperty?.("--tilew", "clamp(28px, "+(2.65*settings.size)+"vw, "+(44*settings.size)+"px)")}
 function gameSnapshot(){return {version:40,metrics:{...metrics,seconds:elapsed()},turnHandCount,settings,series,history,sortMode,groupOrder,freeLayout,groupPositions,boardZoom,replays,randomSeed,roundWinner,players,stock,board,staged,current,busy,finished,editingTable,workingBoard,turnStartBoard,turnStartHand,nextGroupId,passesAtEmptyPool,timerSeconds,undoStack,resultTitle:byId("resultTitle").textContent,resultText:byId("resultText").textContent}}
 function saveGame(){if(!started||restoring)return;const ok=store(stateKey,gameSnapshot());if(!ok){byId("dataStatus").textContent="Automatisk lagring mislyktes. Eksporter en sikkerhetskopi før du lukker spillet.";byId("saveWarning").hidden=false}else byId("saveWarning").hidden=true}
 
@@ -113,7 +113,7 @@ function nextRound(){if(series.round<series.rounds&&(settings.mode!=="knockout"|
 function dragStart(e,tile){if(!activeHuman()){e.preventDefault();return}dragged=tile.id;if(!selected.has(tile.id)){selected.clear();selected.add(tile.id)}e.dataTransfer.setData("text/plain",String(tile.id));e.dataTransfer.effectAllowed="move";e.currentTarget.classList.add("dragging");for(const el of document.querySelectorAll("[data-tile-id]"))if(selected.has(Number(el.dataset.tileId)))el.classList.add("dragging")}
 function dropZone(el,callback){el.addEventListener("dragover",e=>{if(!activeHuman()||dragged===null)return;e.preventDefault();e.stopPropagation();el.classList.add("drop-target");e.dataTransfer.dropEffect="move"});el.addEventListener("dragleave",e=>{if(!el.contains(e.relatedTarget))el.classList.remove("drop-target")});el.addEventListener("drop",e=>{if(!activeHuman()||dragged===null)return;e.preventDefault();e.stopPropagation();el.classList.remove("drop-target");callback(e);dragged=null;renderAll()})}
 
-function setStatus(message){byId("status").textContent=message}
+function setStatus(message){byId("status").textContent=message;byId("focusStatus").textContent=message}
 function cloneTile(tile){return {id:tile.id,value:tile.value,color:tile.color,jokerAs:tile.jokerAs?{value:tile.jokerAs.value,color:tile.jokerAs.color}:null}}
 function cloneBoard(groups){return groups.map(g=>({id:g.id,tiles:g.tiles.map(cloneTile)}))}
 function makeGroup(tiles){return {id:nextGroupId++,tiles:tiles.slice()}}
@@ -422,6 +422,11 @@ byId("resumeBtn").addEventListener("click",resume);
 byId("startBtn").addEventListener("click",startSeries);
 byId("applyBtn").addEventListener("click",()=>{readSettings(false);saveGame();fillMenu();byId("dataStatus").textContent="Innstillingene er lagret.";if(started)renderAll()});
 byId("tutorialBtn").addEventListener("click",()=>{byId("tutorialText").hidden=!byId("tutorialText").hidden});
+let tableFocus=!!load("rummy16.tableFocus",false);
+function applyFocus(){document.body.classList.toggle("table-focus",tableFocus);byId("focusBtn").setAttribute("aria-pressed",String(tableFocus));byId("focusBtn").textContent=tableFocus?"Vis info":"Skjul info";byId("focusStatus").textContent=byId("status").textContent;}
+byId("focusBtn").addEventListener("click",()=>{tableFocus=!tableFocus;store("rummy16.tableFocus",tableFocus);applyFocus();if(started)renderAll()});
+byId("fitZoom").addEventListener("click",()=>{boardZoom=1;groupPositions={};renderAll()});
+applyFocus();
 byId("fullBtn").addEventListener("click",()=>{try{if(document.fullscreenElement)document.exitFullscreen()?.catch(()=>{});else document.documentElement.requestFullscreen()?.catch(()=>setStatus("Fullskjerm er ikke tilgjengelig i denne visningen."))}catch{setStatus("Fullskjerm er ikke tilgjengelig i denne visningen.")}});
 byId("stepUndo").addEventListener("click",undoStep);
 byId("returnBtn").addEventListener("click",returnToHand);
