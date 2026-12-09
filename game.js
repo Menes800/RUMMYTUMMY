@@ -1,0 +1,439 @@
+
+(function(){
+"use strict";
+const colors=["blue","red","black","orange"];
+const colorNames={blue:"Blå",red:"Rød",black:"Svart",orange:"Oransje"};
+let players=[],stock=[],board=[],staged=[],selected=new Set(),current=0,busy=false,finished=false;
+let editingTable=false,workingBoard=null,turnStartBoard=[],turnStartHand=[],targetGroupId=null,nextGroupId=0;
+let timerSeconds=null,timerInterval=null,botTimerId=null,passesAtEmptyPool=0;
+const byId=id=>document.getElementById(id);
+const defaults={name:"Deg",players:4,difficulty:"normal",time:60,rounds:1,speed:850,theme:"green",sound:"off",motion:"on",mode:"classic",tile:"classic",size:1,opening:30,handSize:14,penalty:3,puzzle:0,opponents:[]};
+function load(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
+function store(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+let settings={...defaults,...load("rummy16.settings",{})},profile={games:0,wins:0,best:0,points:0,tournaments:0,tournamentWins:0,...load("rummy16.profile",{})};
+profile={xp:0,rating:1000,matches:[],rivals:{},daily:{},puzzles:[],season:{id:"",games:0,wins:0,xp:0},streak:0,bestStreak:0,weekly:{key:"",games:0,wins:0,points:0,claimed:[]},...profile};
+let series={round:1,total:[],rounds:1},history=[],undoStack=[],sortMode="color",paused=false,started=false,dragged=null,restoring=false,lastBotIds=new Set(),audio=null,groupOrder=[],draggedGroup=null;
+const stateKey="rummy16.game";
+const roster=[
+["mia","Mia","Forsiktig","safe","normal"],["jonas","Jonas","Aggressiv","bold","normal"],["sara","Sara","Strategisk","flex","hard"],["victor","Victor","Ekspert","flex","expert"],["emma","Emma","Nybegynner","safe","easy"],["noah","Noah","Tålmodig","safe","normal"],["olivia","Olivia","Jokerjeger","joker","hard"],["leo","Leo","Rask","bold","easy"],["nora","Nora","Risikovillig","bold","hard"],["adam","Adam","Analytisk","flex","expert"],["ida","Ida","Rekkebygger","run","normal"],["elias","Elias","Gruppebygger","group","hard"]
+].map(([id,name,label,style,difficulty])=>({id,name,label,style,difficulty}));
+const modeNames={classic:"Klassisk",career:"Karriere",ranked:"Rangert solo",quick:"Hurtigspill",daily:"Dagens utfordring",puzzle:"Puslespill",knockout:"Utslagsturnering",custom:"Egendefinert",sandbox:"Sandkasse"};
+const modeNotes={classic:"Vanlig Rummy med valgbare runder og vanskelighetsgrad.",career:"Tjen XP, møt rivaler og lås opp kosmetikk. Motstanderne blir sterkere med nivået.",ranked:"Spill om lokal rating mot AI. Faste regler, ingen tips. Ikke en online-rangering.",quick:"10 startbrikker, 30 sekunder og én rask runde.",daily:"Samme startoppsett hver dag. Første fullførte forsøk teller; ingen tips.",puzzle:"Løs et ferdig brett på én godkjent tur. Ingen poeng til karrieren.",knockout:"Vinn tre dueller på rad mot stadig sterkere motstand. Tap avslutter turneringen.",custom:"Velg åpningskrav, startbrikker og tidsstraff selv. Ingen karrierepoeng.",sandbox:"Tren uten tidsgrense, med tips og ingen statistikkføring."};
+let freeLayout=false,groupPositions={},boardZoom=1,markedHint=new Set(),replays=[],replayIndex=0,replayWasPaused=false,picking=false,pickValue=true,randomSeed=null,roundWinner=null;
+function level(){return 1+Math.floor(profile.xp/200)}
+function rank(){const n=profile.rating;return n<1100?"Bronse":n<1250?"Sølv":n<1450?"Gull":n<1650?"Platina":n<1900?"Diamant":"Mester"}
+function dayKey(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function seasonKey(){return dayKey().slice(0,7)}
+function ensureSeason(){if(profile.season.id!==seasonKey())profile.season={id:seasonKey(),games:0,wins:0,xp:0}}
+function weeklyKey(){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function ensureWeek(){if(!profile.weekly||profile.weekly.key!==weeklyKey())profile.weekly={key:weeklyKey(),games:0,wins:0,points:0,claimed:[]};return profile.weekly}
+const weeklyGoals=[{id:"games",label:"Spill 5 kamper",goal:5,reward:50},{id:"wins",label:"Vinn 3 kamper",goal:3,reward:75},{id:"points",label:"Tjen 150 positive rundepoeng",goal:150,reward:100}];
+function weeklyReward(win,points){const w=ensureWeek();w.games++;w.wins+=win?1:0;w.points+=Math.max(0,points);let xp=0;for(const g of weeklyGoals)if(w[g.id]>=g.goal&&!w.claimed.includes(g.id)){w.claimed.push(g.id);xp+=g.reward}return xp}
+function renderWeekly(){const w=ensureWeek(),el=byId("weeklyGoals");el.replaceChildren();for(const g of weeklyGoals){const row=document.createElement("div");row.className="weekly-goal";row.textContent=(w.claimed.includes(g.id)?"✓ ":"")+g.label+" · "+Math.min(w[g.id],g.goal)+"/"+g.goal+" · "+g.reward+" XP";const bar=document.createElement("progress");bar.max=g.goal;bar.value=Math.min(w[g.id],g.goal);row.append(bar);el.append(row)}}
+function seedFrom(s){let h=2166136261;for(const ch of s)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0}
+function rand(){if(randomSeed===null)return Math.random();randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0;return randomSeed/4294967296}
+function openingTarget(){return settings.opening??30}
+function competitive(){return settings.mode==="ranked"||settings.mode==="daily"}
+function isPractice(){return ["sandbox","puzzle","custom"].includes(settings.mode)}
+function canHint(){return activeHuman()&&!competitive()}
+function unlocked(key){return level()>=({night:2,royal:4,gold:7,ivory:2,dark:5}[key]||1)}
+function modeDescription(){const m=byId("modeSetting").value;byId("modeDescription").textContent=modeNotes[m]||"";byId("customPanel").hidden=m!=="custom";byId("puzzlePanel").hidden=m!=="puzzle";byId("playerSetting").disabled=["daily","ranked","knockout","puzzle"].includes(m);byId("timeSetting").disabled=["quick","daily","ranked","knockout","sandbox","puzzle"].includes(m);byId("roundSetting").disabled=!["classic","custom"].includes(m);byId("difficultySetting").disabled=["daily","ranked","career","knockout","puzzle"].includes(m)}
+function fillOpponents(){const area=byId("opponentChoices");area.replaceChildren();for(const bot of roster){const label=document.createElement("label");label.className="opponent-option";const input=document.createElement("input");input.type="checkbox";input.value=bot.id;input.checked=(settings.opponents||[]).includes(bot.id);input.addEventListener("change",()=>{const checked=[...area.querySelectorAll("input:checked")];if(checked.length>3)input.checked=false});const small=document.createElement("small");small.textContent=bot.label+" · "+bot.difficulty;label.append(input," "+bot.name,small);area.append(label)}}
+function profilePanel(){ensureSeason();renderWeekly();byId("careerRank").textContent=rank()+" · Nivå "+level();byId("careerXP").textContent=profile.xp+" XP · "+profile.rating+" rating · "+(200-profile.xp%200)+" XP til neste nivå";byId("xpBar").style.width=(profile.xp%200/2)+"%";byId("seasonStats").textContent=profile.season.id+" · "+profile.season.games+"/20 kamper · "+profile.season.wins+"/10 seire · "+profile.season.xp+"/500 XP · Dagens: "+(profile.daily[dayKey()]?"fullført":"åpen");byId("achievementStats").textContent="Utmerkelser: "+([profile.wins>=1?"Første seier":null,profile.wins>=10?"Veteran":null,profile.bestStreak>=3?"Tre på rad":null,profile.best>=100?"100-poengskongen":null,profile.tournamentWins>=1?"Turneringsmester":null,profile.puzzles.length>=6?"Puslespillmester":null,level()>=7?"Gullnivå":null,profile.rating>=1450?"Platina":null,profile.games>=50?"50 kamper":null,profile.bestStreak>=5?"Fem på rad":null,Object.keys(profile.daily).length>=7?"Daglig veteran":null].filter(Boolean).join(" · ")||"Ingen ennå")+" · Puslespill "+profile.puzzles.length+"/6";const logs=byId("matchHistory");logs.replaceChildren();for(const m of profile.matches.slice(0,25)){const d=document.createElement("div");d.textContent=m.date+" · "+(modeNames[m.mode]||m.mode)+" · "+(m.win?"Seier":"Tap")+" · "+m.points+" p · "+m.xp+" XP"+(m.rating?" · rating "+(m.rating>0?"+":"")+m.rating:"");logs.append(d)}const rivals=byId("rivalHistory");rivals.replaceChildren();for(const [id,v] of Object.entries(profile.rivals)){const d=document.createElement("div");d.textContent=(roster.find(b=>b.id===id)?.name||id)+": "+v.wins+" av "+v.games+" vunnet";rivals.append(d)}for(const [id,key] of [["themeSetting","theme"],["tileSetting","tile"]]){for(const opt of byId(id).options||[])opt.disabled=!unlocked(opt.value);if(!unlocked(settings[key]))settings[key]=key==="theme"?"green":"classic"}}
+function chooseBots(){const n=settings.players-1;if(settings.mode==="knockout")return [roster.find(b=>b.id===["emma","sara","victor"][series.round-1])||roster[3]];if(settings.mode==="daily")return roster.slice(0,n);if(settings.mode==="ranked"||settings.mode==="career"){const pool=roster.filter(b=>settings.mode==="ranked"?["normal","hard","expert"].includes(b.difficulty):level()<3?["easy","normal"].includes(b.difficulty):level()<6?b.difficulty!=="expert":true);return shuffle(pool.slice()).slice(0,n)}const chosen=(settings.opponents||[]).map(id=>roster.find(b=>b.id===id)).filter(Boolean);return chosen.concat(shuffle(roster.filter(b=>!chosen.includes(b)))).slice(0,n)}
+function botLevel(p){if(settings.mode==="knockout"||settings.mode==="career")return p.difficulty||settings.difficulty;if(settings.mode==="ranked")return profile.rating>=1450?"expert":profile.rating>=1250?"hard":"normal";if(settings.mode==="daily")return "hard";return (settings.opponents||[]).includes(p.id)?p.difficulty:settings.difficulty}
+function normalizeMode(){const m=settings.mode;if(m!=="custom"){settings.opening=30;settings.handSize=14;settings.penalty=3}if(m==="quick"){settings.handSize=10;settings.time=30;settings.rounds=1}if(m==="daily"){settings.players=4;settings.time=60;settings.rounds=1;settings.difficulty="hard"}if(m==="ranked"){settings.players=4;settings.time=60;settings.rounds=1}if(m==="career")settings.rounds=1;if(m==="knockout"){settings.players=2;settings.rounds=3;settings.time=60}if(m==="sandbox"){settings.time=0;settings.rounds=1}if(m==="puzzle"){settings.players=2;settings.time=0;settings.rounds=1}}
+function snapshot(message){replays.push({message,groups:cloneBoard(board),counts:players.map(p=>({name:p.name,count:p.hand.length})),hand:players[0].hand.map(cloneTile)});if(replays.length>80)replays.shift()}
+function recordResult(winner){const win=winner===0;if(settings.mode==="puzzle"){if(win&&!profile.puzzles.includes(settings.puzzle))profile.puzzles.push(settings.puzzle);store("rummy16.profile",profile);return 0}if(isPractice())return 0;if(settings.mode==="daily"){const day=series.day||dayKey();if(profile.daily[day])return 0;profile.daily[day]={win,points:players[0].score}}ensureSeason();profile.games++;profile.wins+=win?1:0;profile.best=Math.max(profile.best,players[0].score);profile.points+=players[0].score;profile.streak=win?profile.streak+1:0;profile.bestStreak=Math.max(profile.bestStreak,profile.streak);let xp=10+(win?30:0)+Math.max(0,Math.min(15,Math.floor(players[0].score/10)));if(settings.mode==="career"||settings.mode==="ranked")xp+=win?15:5;if(settings.mode==="daily"&&win)xp+=25;xp+=weeklyReward(win,players[0].score);profile.xp+=xp;profile.season.games++;profile.season.wins+=win?1:0;profile.season.xp+=xp;let delta=0;if(settings.mode==="ranked"){const ratingBefore=profile.rating;const expected=1/(1+10**((1200-ratingBefore)/400));delta=Math.round(40*((win?1:0)-expected));profile.rating=Math.max(0,ratingBefore+delta);delta=profile.rating-ratingBefore}
+for(const p of players.slice(1)){const id=p.id||p.name;const old=profile.rivals[id]||{games:0,wins:0};old.games++;old.wins+=win?1:0;profile.rivals[id]=old}
+if(settings.mode==="knockout"&&(!win||series.round===3)){profile.tournaments++;if(win)profile.tournamentWins++}else if(settings.mode!=="knockout"&&series.round===series.rounds&&series.rounds>1){profile.tournaments++;if(series.total[0]===Math.max(...series.total)&&series.total.filter(s=>s===series.total[0]).length===1)profile.tournamentWins++}
+profile.matches.unshift({date:dayKey(),mode:settings.mode,win,points:players[0].score,xp,rating:delta,opponents:players.slice(1).map(p=>p.name)});profile.matches=profile.matches.slice(0,100);store("rummy16.profile",profile);return xp}
+function setupPuzzle(){const definitions=[
+{opened:false,hand:[["red",10],["red",11],["red",12]],groups:[],goal:"Åpne med minst 30 og tøm hånden."},
+{opened:true,hand:[["blue",4]],groups:[[[ "blue",1],["blue",2],["blue",3],["blue",4],["blue",5],["blue",6],["blue",7]]],goal:"Del den lange blå rekken i 1–4 og 4–7."},
+{opened:true,hand:[["red",5],["blue",9],["blue",10]],groups:[[[ "red",3],["red",4],["joker",0]]],goal:"Erstatt jokeren med rød 5, og bruk den i en blå rekke."},
+{opened:true,hand:[["red",4],["red",5],["red",6],["orange",7],["orange",8],["orange",9]],groups:[],goal:"Legg ut begge rekker på én tur."},
+{opened:true,hand:[["orange",7],["black",7],["blue",7]],groups:[[[ "red",5],["red",6],["red",7]]],goal:"Lag en gruppe med tre syvere fra hånden."},
+{opened:true,hand:[["blue",3],["red",6],["black",6],["orange",6]],groups:[[[ "blue",4],["blue",5],["blue",6]]],goal:"Forleng den blå rekken og lag en gruppe med seksere."}
+];const d=definitions[settings.puzzle]||definitions[0];function take([color,value]){const i=stock.findIndex(t=>t.color===color&&t.value===value);if(i<0)throw Error("Puzzle tile");return stock.splice(i,1)[0]}players=[{name:settings.name,human:true,hand:d.hand.map(take),opened:d.opened,score:0},{name:"Oppgave",id:"puzzle",human:false,hand:[],opened:true,score:0}];board=d.groups.map(ts=>{const g=makeGroup(ts.map(take));stampGroup(g);return g});series.goal=d.goal;current=0;startHumanTurn();setStatus(d.goal);snapshot("Oppgaven starter");renderAll()}
+function giveHint(){if(!canHint())return;const p=players[0];let m=null;markedHint.clear();if(!p.opened){const needed=Math.max(0,openingTarget()-staged.reduce((n,g)=>n+(meldCheck(g.tiles)?.points||0),0));const options=findMelds(p.hand);const opening=openingMelds(p.hand,options,needed);m=opening?.[0]||options.sort((a,b)=>b.points-a.points)[0];if(m){selected=new Set(m.tiles.map(t=>t.id));markedHint=new Set(selected);setStatus("Tips: "+m.kind+" på "+m.points+" poeng er valgt.")}else setStatus("Ingen gyldig kombinasjon funnet på hånden.")}else{const groups=workingBoard||board;outer:for(const g of groups)for(const t of p.hand){if(meldCheck(g.tiles.concat(t))){selected=new Set([t.id]);markedHint=new Set(selected);targetGroupId=g.id;setStatus("Tips: legg valgt brikke i markert gruppe.");m=true;break outer}}if(!m){m=findMelds(p.hand).sort((a,b)=>b.tiles.length-a.tiles.length||b.points-a.points)[0];if(m){selected=new Set(m.tiles.map(t=>t.id));markedHint=new Set(selected);targetGroupId=null;setStatus("Tips: lag en ny "+m.kind.toLowerCase()+".")}else setStatus("Ingen enkel kombinasjon funnet. Du kan fortsatt omorganisere bordet.")}}renderAll()}
+function openReplay(){if(!replays.length)return;replayWasPaused=paused;paused=true;stopClock();if(botTimerId){clearTimeout(botTimerId);botTimerId=null}replayIndex=replays.length-1;byId("replayOverlay").classList.add("show");renderReplay()}
+function renderReplay(){const frame=replays[replayIndex];if(!frame)return;byId("replayDescription").textContent=(replayIndex+1)+" / "+replays.length+" · "+frame.message+" · "+frame.counts.map(p=>p.name+": "+p.count).join(" · ");const b=byId("replayBoard");b.replaceChildren();for(const g of frame.groups)b.append(renderMeld(g,false,false));const h=document.createElement("div");h.className="meld";const title=document.createElement("div");title.textContent="Din hånd";h.append(title);const tiles=document.createElement("div");tiles.className="tiles";for(const t of frame.hand||[])tiles.append(makeTile(t,false,false,false));h.append(tiles);b.append(h);byId("replayPrev").disabled=replayIndex===0;byId("replayNext").disabled=replayIndex===replays.length-1}
+function closeReplay(){byId("replayOverlay").classList.remove("show");if(!replayWasPaused&&!finished){paused=false;if(current===0)startClock(true);else scheduleBot(settings.speed);renderAll()}}
+function positionFree(area,cards){
+const live=new Set(cards.map(card=>String(card.dataset.groupId)));
+for(const id of Object.keys(groupPositions))if(!live.has(id))delete groupPositions[id];
+const surface=document.createElement("div");surface.className="free-surface";area.append(surface);cards.forEach(card=>surface.append(card));
+const w=Math.max(340,area.clientWidth||700),occupied=[];let maxX=0,maxY=0;
+const collides=(x,y,width,height)=>occupied.some(p=>x<p.x+p.width+8&&x+width+8>p.x&&y<p.y+p.height+8&&y+height+8>p.y);
+for(const card of cards){
+const id=String(card.dataset.groupId),width=card.offsetWidth||180,height=card.offsetHeight||100;
+let pos=groupPositions[id];if(!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y)||collides(pos.x,pos.y,width,height)){
+pos=null;const xs=[8,...occupied.map(p=>p.x+p.width+10)].sort((a,b)=>a-b),ys=[8,...occupied.map(p=>p.y+p.height+10)].sort((a,b)=>a-b);
+outer:for(const y of ys)for(const x of xs){if(x!==8&&x+width>w-8)continue;if(!collides(x,y,width,height)){pos={x,y};break outer}}
+if(!pos)pos={x:8,y:maxY+10};}
+groupPositions[id]=pos;occupied.push({...pos,width,height});card.style.left=pos.x+"px";card.style.top=pos.y+"px";maxX=Math.max(maxX,pos.x+width+12);maxY=Math.max(maxY,pos.y+height+12);
+}
+surface.style.width=Math.max(w-24,maxX)+"px";surface.style.height=Math.max(260,maxY)+"px";
+}
+function placeGroup(e){
+if(draggedGroup===null)return;e.preventDefault();e.stopPropagation();const area=byId("board"),surface=area.querySelector(".free-surface");if(!surface)return;
+const rect=surface.getBoundingClientRect(),card=[...surface.children].find(c=>String(c.dataset.groupId)===String(draggedGroup));
+const x=Math.max(0,Math.round((e.clientX-rect.left-18)/4)*4),y=Math.max(0,Math.round((e.clientY-rect.top-12)/4)*4);
+const width=card?.offsetWidth||180,height=card?.offsetHeight||100;
+const collision=[...surface.children].some(c=>{if(c===card)return false;const p=groupPositions[c.dataset.groupId];return p&&x<p.x+c.offsetWidth+8&&x+width+8>p.x&&y<p.y+c.offsetHeight+8&&y+height+8>p.y});
+if(!collision)groupPositions[draggedGroup]={x,y};else setStatus("Gruppene trenger litt avstand. Slipp på en ledig plass.");
+draggedGroup=null;renderAll();
+}
+
+function activeHuman(){return started&&!paused&&current===0&&!busy&&!finished}
+function sound(type){if(settings.sound!=="on")return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.type="sine";o.frequency.value=type==="win"?660:type==="draw"?240:420;g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.13);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.14)}catch{}}
+function log(message){history.unshift(message);history=history.slice(0,45);renderExtras()}
+function applyTheme(){for(const t of ["blue","brown","night","royal","gold"])document.body.classList.toggle("theme-"+t,settings.theme===t&&unlocked(t));for(const t of ["dark","ivory"])document.body.classList.toggle("tile-"+t,settings.tile===t&&unlocked(t));document.body.classList.toggle("reduced-motion",settings.motion==="off");document.body.style.setProperty?.("--tilew", "clamp(28px, "+(2.65*settings.size)+"vw, "+(44*settings.size)+"px)")}
+function saveGame(){if(!started||restoring)return;store(stateKey,{version:30,settings,series,history,sortMode,groupOrder,freeLayout,groupPositions,boardZoom,replays,randomSeed,roundWinner,players,stock,board,staged,current,busy,finished,editingTable,workingBoard,turnStartBoard,turnStartHand,nextGroupId,passesAtEmptyPool,timerSeconds,undoStack,resultTitle:byId("resultTitle").textContent,resultText:byId("resultText").textContent})}
+function restoreGame(){const s=load(stateKey,null);if(!s||![16,21,30].includes(s.version)||!Array.isArray(s.players)||s.players.length<2||s.players.length>4)return false;
+restoring=true;try{settings={...defaults,...s.settings};series=s.series;history=s.history||[];sortMode=s.sortMode||"color";groupOrder=s.groupOrder||[];freeLayout=!!s.freeLayout;groupPositions=s.groupPositions||{};boardZoom=s.boardZoom||1;replays=s.replays||[];randomSeed=s.randomSeed??null;roundWinner=s.roundWinner??null;({players,stock,board,staged,current,busy,finished,editingTable,workingBoard,turnStartBoard,turnStartHand,nextGroupId,passesAtEmptyPool,timerSeconds}=s);undoStack=s.undoStack||[];selected=new Set();targetGroupId=null;started=true;byId("resultTitle").textContent=s.resultTitle;byId("resultText").textContent=s.resultText;renderAll();return true}catch{started=false;return false}finally{restoring=false}}
+function checkpoint(){undoStack.push({hand:players[0].hand.map(cloneTile),working:workingBoard?cloneBoard(workingBoard):null,staged:cloneBoard(staged),next:nextGroupId,positions:{...groupPositions},sortMode});if(undoStack.length>80)undoStack.shift()}
+function undoStep(){if(!activeHuman()||!undoStack.length)return;const s=undoStack.pop();players[0].hand=s.hand;workingBoard=s.working;staged=s.staged;nextGroupId=s.next;groupPositions=s.positions||groupPositions;sortMode=s.sortMode||sortMode;selected.clear();targetGroupId=null;setStatus("Siste handling angret.");renderAll()}
+function returnToHand(){if(!activeHuman())return;const original=new Set((editingTable?turnStartHand:staged.flatMap(g=>g.tiles)).map(t=>t.id));const groups=editingTable?workingBoard:staged;const moving=groups.flatMap(g=>g.tiles).filter(t=>selected.has(t.id)&&original.has(t.id));if(!moving.length){setStatus("Velg egne brikker som du har lagt ut denne turen.");return}const ids=new Set(moving.map(t=>t.id));if(!editingTable&&groups.some(g=>{const left=g.tiles.filter(t=>!ids.has(t.id));return left.length&&!meldCheck(left)})){setStatus("Ta tilbake hele gruppen, eller bruk Angre trekk.");return}checkpoint();groups.forEach(g=>g.tiles=g.tiles.filter(t=>!ids.has(t.id)));if(editingTable)workingBoard=groups.filter(g=>g.tiles.length);else staged=groups.filter(g=>g.tiles.length);moving.forEach(t=>{t.jokerAs=null;players[0].hand.push(t)});selected.clear();targetGroupId=null;sortHand(players[0].hand);renderAll()}
+function renderExtras(){if(!players.length)return;const gs=editingTable?(workingBoard||[]):board.concat(staged);const invalid=gs.filter(g=>!meldCheck(g.tiles)).length;byId("boardSummary").textContent=gs.length+" grupper · "+gs.reduce((n,g)=>n+g.tiles.length,0)+" brikker"+(invalid?" · "+invalid+" uferdige":"");byId("boardSummary").classList.toggle("warning",invalid>0);byId("clearSelection").disabled=!activeHuman()||!selected.size;byId("modeGoal").textContent=settings.mode==="puzzle"?series.goal||"Løs oppgaven på én tur.":settings.mode==="knockout"?"Utslag: "+["Kvartfinale","Semifinale","Finale"][series.round-1]:settings.mode==="daily"?"Dagens utfordring · "+series.day:modeNames[settings.mode]||"Klassisk";byId("hintBtn").disabled=!canHint();byId("replayBtn").disabled=!replays.length;byId("freeBtn").classList.toggle("active",freeLayout);byId("zoomLabel").textContent=Math.round(boardZoom*100)+" %";byId("gamePill").textContent=settings.mode==="puzzle"?"Solo · Puslespill":"1 spiller · "+(players.length-1)+" motspillere";byId("ruleHand").textContent=settings.handSize;byId("ruleOpening").textContent=openingTarget();byId("rulePenalty").textContent=settings.penalty;byId("roundInfo").textContent="Runde "+series.round+" av "+series.rounds+" · "+({easy:"Lett",normal:"Middels",hard:"Vanskelig",expert:"Ekspert"}[settings.difficulty]);const list=byId("scoreList");list.replaceChildren();players.forEach((p,i)=>{if(settings.mode==="puzzle"&&i>0)return;const row=document.createElement("div");row.className="scoreline";const a=document.createElement("span"),b=document.createElement("strong");a.textContent=p.name;b.textContent=(series.total[i]>=0?"+":"")+(series.total[i]||0);row.append(a,b);list.append(row)});const h=byId("history");h.replaceChildren();history.slice(0,14).forEach(s=>{const d=document.createElement("div");d.textContent=s;h.append(d)});const points=staged.reduce((n,g)=>n+(meldCheck(g.tiles)?.points||0),0);byId("openingProgress").textContent=players[0].opened?"Åpnet ✓":"Åpning: "+points+" / "+openingTarget();byId("stepUndo").disabled=!activeHuman()||!undoStack.length;byId("returnBtn").disabled=!activeHuman()||!selected.size;byId("timerText").classList.toggle("urgent",timerSeconds!==null&&timerSeconds<=10);byId("playAgain").textContent=series.round<series.rounds&&(settings.mode!=="knockout"||roundWinner===0)?"Neste runde":"Spill igjen"}
+function fillMenu(){for(const [id,key] of Object.entries({nameSetting:"name",playerSetting:"players",difficultySetting:"difficulty",timeSetting:"time",roundSetting:"rounds",speedSetting:"speed",themeSetting:"theme",soundSetting:"sound",motionSetting:"motion",modeSetting:"mode",tileSetting:"tile",sizeSetting:"size",openingSetting:"opening",handSetting:"handSize",penaltySetting:"penalty",puzzleSetting:"puzzle"}))byId(id).value=settings[key];byId("resumeBtn").disabled=!started;byId("resumeBtn").textContent=finished?(series.round<series.rounds&&(settings.mode!=="knockout"||roundWinner===0)?"Neste runde":"Se resultat"):"Fortsett spill";byId("applyBtn").disabled=!started;byId("profileStats").textContent="Statistikk · "+profile.games+" runder · "+profile.wins+" seire · "+(profile.games?Math.round(100*profile.wins/profile.games):0)+" % seiersprosent · beste runde "+profile.best+" poeng · sammenlagt "+profile.points+" poeng · "+profile.tournamentWins+"/"+profile.tournaments+" turneringer vunnet. Utmerkelser: "+([profile.wins>=1?"Første seier":null,profile.wins>=10?"Ti seire":null,profile.best>=100?"100-poengsrunde":null,profile.tournamentWins>=1?"Turneringsmester":null].filter(Boolean).join(" · ")||"Ingen ennå");fillOpponents();modeDescription();profilePanel()}
+function showMenu(){paused=true;stopClock();if(botTimerId){clearTimeout(botTimerId);botTimerId=null}saveGame();fillMenu();byId("menu").classList.add("show")}
+function resume(){if(!started)return;paused=false;byId("menu").classList.remove("show");if(finished){if(series.round<series.rounds&&(settings.mode!=="knockout"||roundWinner===0))nextRound();else byId("overlay").classList.add("show");return}byId("overlay").classList.remove("show");if(current===0){busy=false;startClock(true);renderAll()}else{busy=true;renderAll();scheduleBot(settings.speed)}}
+function readSettings(all){const extras={speed:Number(byId("speedSetting").value),theme:byId("themeSetting").value,sound:byId("soundSetting").value,motion:byId("motionSetting").value,tile:byId("tileSetting").value,size:Number(byId("sizeSetting").value)||1};if(!unlocked(extras.theme))extras.theme="green";if(!unlocked(extras.tile))extras.tile="classic";settings={...settings,...extras,...(all?{name:byId("nameSetting").value.trim()||"Deg",players:Number(byId("playerSetting").value),difficulty:byId("difficultySetting").value,time:Number(byId("timeSetting").value),rounds:Number(byId("roundSetting").value),mode:byId("modeSetting").value,opening:Number(byId("openingSetting").value),handSize:Number(byId("handSetting").value),penalty:Number(byId("penaltySetting").value),puzzle:Number(byId("puzzleSetting").value),opponents:[...byId("opponentChoices").querySelectorAll("input:checked")].map(i=>i.value)}:{})};if(all)normalizeMode();store("rummy16.settings",settings);applyTheme()}
+function startSeries(){if(started&&!finished&&!window.confirm("Starte nytt spill og erstatte den pågående runden?"))return;readSettings(true);series={round:1,total:Array(settings.players).fill(0),rounds:settings.rounds,day:settings.mode==="daily"?dayKey():null};history=[];started=true;paused=false;byId("menu").classList.remove("show");newGame()}
+function nextRound(){if(series.round<series.rounds&&(settings.mode!=="knockout"||roundWinner===0)){series.round++;paused=false;newGame()}else{series={round:1,total:Array(settings.players).fill(0),rounds:settings.rounds,day:settings.mode==="daily"?dayKey():null};history=[];paused=false;newGame()}}
+function dragStart(e,tile){if(!activeHuman()){e.preventDefault();return}dragged=tile.id;if(!selected.has(tile.id)){selected.clear();selected.add(tile.id)}e.dataTransfer.setData("text/plain",String(tile.id));e.dataTransfer.effectAllowed="move";e.currentTarget.classList.add("dragging")}
+function dropZone(el,callback){el.addEventListener("dragover",e=>{if(!activeHuman()||dragged===null)return;e.preventDefault();e.stopPropagation();el.classList.add("drop-target");e.dataTransfer.dropEffect="move"});el.addEventListener("dragleave",e=>{if(!el.contains(e.relatedTarget))el.classList.remove("drop-target")});el.addEventListener("drop",e=>{if(!activeHuman()||dragged===null)return;e.preventDefault();e.stopPropagation();el.classList.remove("drop-target");callback(e);dragged=null;renderAll()})}
+
+function setStatus(message){byId("status").textContent=message}
+function cloneTile(tile){return {id:tile.id,value:tile.value,color:tile.color,jokerAs:tile.jokerAs?{value:tile.jokerAs.value,color:tile.jokerAs.color}:null}}
+function cloneBoard(groups){return groups.map(g=>({id:g.id,tiles:g.tiles.map(cloneTile)}))}
+function makeGroup(tiles){return {id:nextGroupId++,tiles:tiles.slice()}}
+function shuffle(list){for(let i=list.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list}
+function sortHand(hand){if(players[0]?.hand===hand&&sortMode==="manual")return;hand.sort((a,b)=>{const ca=a.color==="joker"?4:colors.indexOf(a.color),cb=b.color==="joker"?4:colors.indexOf(b.color);if(players[0]?.hand===hand&&sortMode==="value")return (a.color==="joker"?99:a.value)-(b.color==="joker"?99:b.value)||ca-cb;return ca-cb||a.value-b.value})}
+function makeBag(){let id=0;const bag=[];for(const color of colors){for(let copy=0;copy<2;copy++){for(let value=1;value<=13;value++)bag.push({id:id++,value,color,jokerAs:null})}}bag.push({id:id++,value:0,color:"joker",jokerAs:null},{id:id++,value:0,color:"joker",jokerAs:null});return shuffle(bag)}
+function drawFor(player,count){for(let i=0;i<count&&stock.length;i++)player.hand.push(stock.pop());sortHand(player.hand)}
+function newGame(){
+  stopClock();if(botTimerId){clearTimeout(botTimerId);botTimerId=null}
+  randomSeed=settings.mode==="daily"?seedFrom(series.day||dayKey()):null;stock=makeBag();board=[];staged=[];selected=new Set();finished=false;busy=false;editingTable=false;workingBoard=null;
+  turnStartBoard=[];turnStartHand=[];targetGroupId=null;nextGroupId=0;passesAtEmptyPool=0;timerSeconds=null;
+  players=[{name:settings.name,hand:[],human:true,opened:false,score:0},...chooseBots().map(b=>({...b,hand:[],human:false,opened:false,score:0}))];undoStack=[];groupOrder=[];groupPositions={};replays=[];markedHint.clear();lastBotIds.clear();roundWinner=null;byId("overlay").classList.remove("show");if(settings.mode==="puzzle"){setupPuzzle();return}log("Runde "+series.round+" starter · "+settings.handSize+" brikker hver.");
+  const picks=players.map(()=>stock.pop());const high=Math.max(...picks.map(t=>t.value));const candidates=picks.map((t,i)=>t.value===high?i:-1).filter(i=>i>=0);
+  current=candidates[Math.floor(rand()*candidates.length)];stock.push(...picks);shuffle(stock);
+  for(let n=0;n<settings.handSize;n++)for(const p of players)p.hand.push(stock.pop());
+  players.forEach(p=>sortHand(p.hand));snapshot("Runden starter");byId("overlay").classList.remove("show");
+  renderAll();
+  if(current===0){startHumanTurn();setStatus("Du trakk høyest og starter. Åpningskrav: "+openingTarget()+" poeng.");renderAll()}
+  else{busy=true;setStatus(players[current].name+" trakk høyest og starter.");renderAll();scheduleBot()}
+}
+const {meldCheck,stampGroup,findMelds,openingMelds,removeTiles}=globalThis.RummyRules;
+function tileLabel(tile){
+  if(tile.color==="joker")return tile.jokerAs?"Joker ("+colorNames[tile.jokerAs.color]+" "+tile.jokerAs.value+")":"Joker";
+  return colorNames[tile.color]+" "+tile.value;
+}
+function makeTile(tile,button,selectedNow,editable){
+  const el=document.createElement(button?"button":"span");el.className="tile "+tile.color+(lastBotIds.has(tile.id)?" last-played":"")+(markedHint.has(tile.id)?" suggested":"")+(button?" tile-button":"")+(selectedNow?" selected":"");if(button)el.type="button";
+  if(tile.color==="joker"){el.textContent="★";const small=document.createElement("small");small.textContent=tile.jokerAs?colorNames[tile.jokerAs.color].slice(0,1)+" "+tile.jokerAs.value:"JOKER";el.title=tileLabel(tile);el.appendChild(small)}
+  else el.textContent=String(tile.value);
+  el.setAttribute("aria-label",tileLabel(tile));if(button)el.setAttribute("aria-pressed",String(selectedNow));
+  if(button&&editable){el.addEventListener("click",e=>{if(e.shiftKey)return;toggleSelection(tile.id)});el.addEventListener("pointerdown",e=>{if(!e.shiftKey||e.button!==0)return;e.preventDefault();picking=true;pickValue=!selected.has(tile.id);if(pickValue)selected.add(tile.id);else selected.delete(tile.id);el.classList.toggle("selected",pickValue);el.draggable=false});el.addEventListener("pointerenter",e=>{if(!picking||!e.buttons)return;if(pickValue)selected.add(tile.id);else selected.delete(tile.id);el.classList.toggle("selected",pickValue)});el.draggable=true;el.dataset.tileId=tile.id;el.addEventListener("dragstart",e=>dragStart(e,tile));el.addEventListener("dragend",()=>{dragged=null;el.classList.remove("dragging");renderAll()})}
+  return el;
+}
+function renderMeld(group,pending,editable){
+  const checked=meldCheck(group.tiles);const card=document.createElement("div");
+  card.dataset.groupId=group.id;card.className="meld"+(pending?" pending":"")+(editable&&targetGroupId===group.id?" target":"")+(!checked?" invalid":"")+(group.tiles.some(t=>lastBotIds.has(t.id))?" fresh":"");if(editable&&!pending)dropZone(card,()=>{targetGroupId=group.id;moveSelectedToTarget()});if(pending){if(group.tiles.some(t=>selected.has(t.id)))card.classList.add("target");card.style.cursor="pointer";card.addEventListener("click",()=>{if(!activeHuman())return;const all=group.tiles.every(t=>selected.has(t.id));group.tiles.forEach(t=>all?selected.delete(t.id):selected.add(t.id));renderAll()})}
+  const label=document.createElement("div");label.className="meld-label";if(!pending&&activeHuman()){const handle=document.createElement("span");handle.className="group-handle";handle.textContent="⠿";handle.title="Dra for å flytte gruppen";handle.style.cursor="grab";handle.draggable=true;handle.addEventListener("dragstart",e=>{draggedGroup=group.id;e.dataTransfer.setData("text/plain","group:"+group.id);e.dataTransfer.effectAllowed="move";e.stopPropagation()});handle.addEventListener("dragend",()=>{draggedGroup=null;renderAll()});label.append(handle);card.addEventListener("dragover",e=>{if(draggedGroup!==null){e.preventDefault();e.stopPropagation();card.classList.add("drop-target")}});card.addEventListener("drop",e=>{if(draggedGroup===null)return;if(freeLayout){placeGroup(e);return}e.preventDefault();e.stopPropagation();const all=orderGroups(editingTable?workingBoard:board).map(g=>g.id).filter(id=>id!==draggedGroup);const i=all.indexOf(group.id);all.splice(i<0?all.length:i,0,draggedGroup);groupOrder=all;draggedGroup=null;renderAll()})}
+  const kind=document.createElement("span");kind.textContent=checked?checked.kind:(group.tiles.length<3?"Uferdig":"Ugyldig");
+  const points=document.createElement("em");points.textContent=checked?checked.points+" poeng":"";
+  label.append(kind,points);
+  if(editable){
+    const target=document.createElement("button");target.type="button";target.className="target-btn"+(targetGroupId===group.id?" active":"");target.textContent=targetGroupId===group.id?"Mål valgt":"Velg mål";
+    target.addEventListener("click",event=>{event.stopPropagation();targetGroupId=group.id;renderAll()});label.appendChild(target);
+  }
+  card.appendChild(label);const tiles=document.createElement("div");tiles.className="tiles";
+  (checked?checked.displayTiles:group.tiles).forEach(tile=>{const t=tile.color==="joker"&&checked?{...tile,jokerAs:checked.jokerAssignments[tile.id]}:tile;tiles.appendChild(makeTile(t,editable,selected.has(tile.id),editable))});
+  card.appendChild(tiles);return card;
+}
+function orderGroups(groups){return groups.slice().sort((a,b)=>{const ai=groupOrder.indexOf(a.id),bi=groupOrder.indexOf(b.id);return (ai<0?100000+a.id:ai)-(bi<0?100000+b.id:bi)})}
+function renderBoard(){
+  const area=byId("board");const oldX=area.scrollLeft||0,oldY=area.scrollTop||0;area.replaceChildren();area.classList.toggle("free",freeLayout);area.style.setProperty?.("--zoom",String(boardZoom));const hint=byId("boardHint");
+  hint.classList.toggle("visible",editingTable);
+  if(editingTable){
+    hint.textContent=targetGroupId!==null?"Mål valgt. Velg brikker fra hånden eller andre grupper, og trykk «Flytt valgte hit». Du kan også lage en ny gruppe.":"Klikk på brikker for å velge dem. Velg «Velg mål» på en gruppe for å legge brikker dit, eller lag en ny gruppe. Uferdige grupper kan stå slik mens du jobber.";
+  }else hint.textContent="";
+  const groups=editingTable?(workingBoard||[]):board;
+  if(!groups.length&&!staged.length){const empty=document.createElement("div");empty.className="empty";empty.innerHTML='<div class="spark">✦</div><strong>Bordet er klart</strong><span>Legg ut den første gyldige gruppen eller rekken. Første utlegg må være minst '+openingTarget()+' poeng.</span>';area.appendChild(empty);return}
+  const cards=orderGroups(groups).map(group=>renderMeld(group,false,editingTable&&activeHuman()));if(!editingTable)staged.forEach(group=>cards.push(renderMeld(group,true,false)));if(freeLayout)positionFree(area,cards);else cards.forEach(card=>area.append(card));area.scrollLeft=oldX;area.scrollTop=oldY;
+}
+function renderPlayers(){
+  const seats=[{index:3,id:"seatWest"},{index:1,id:"seatNorth"},{index:2,id:"seatEast"}];
+  seats.forEach(seatInfo=>{
+    const p=settings.mode==="puzzle"?null:players[seatInfo.index];const seat=byId(seatInfo.id);seat.hidden=!p;if(!p){seat.replaceChildren();return}seat.className="seat seat-"+seatInfo.id.slice(4).toLowerCase()+(seatInfo.index===current?" active":"");seat.replaceChildren();
+    const head=document.createElement("div");head.className="seat-head";
+    const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=p.name[0];
+    const copy=document.createElement("div");copy.className="seat-copy";
+    const name=document.createElement("strong");name.textContent=p.name;
+    const status=document.createElement("span");status.textContent=seatInfo.index===current?"Spiller nå":p.opened?"Har åpnet":"Må åpne med "+openingTarget();if(p.label)status.textContent+=" · "+p.label;
+    copy.append(name,status);
+    const count=document.createElement("div");count.className="seat-count";count.textContent=p.hand.length+" brikker";
+    head.append(avatar,copy,count);seat.appendChild(head);
+    const rack=document.createElement("div");rack.className="seat-rack";rack.setAttribute("aria-label",p.hand.length+" skjulte brikker");
+    const visible=Math.min(6,p.hand.length);
+    for(let n=0;n<visible;n++){const back=document.createElement("span");back.className="back-tile";back.textContent="R";back.setAttribute("aria-hidden","true");rack.appendChild(back)}
+    seat.appendChild(rack);
+  });
+}
+function renderHand(){
+  byId("humanRack").querySelector(".rack-player strong").textContent=settings.name;
+  const area=byId("hand");area.replaceChildren();const active=activeHuman();const hand=players[0].hand;sortHand(hand);
+  hand.forEach(tile=>{const button=makeTile(tile,true,selected.has(tile.id),active);button.disabled=!active;area.appendChild(button)});
+  byId("handCount").textContent="("+hand.length+")";
+  byId("selectHint").textContent=selected.size?selected.size+" valgt · "+(editingTable?"velg nytt sett eller mål":"velg minst 3"):"Velg brikker";
+}
+function boardSignature(groups){
+  return groups.map(g=>g.tiles.map(t=>t.id+(t.jokerAs?":"+t.jokerAs.value+":"+t.jokerAs.color:"")).sort().join(",")).sort().join("|");
+}
+function tableChanged(){return editingTable&&boardSignature(workingBoard||[])!==boardSignature(turnStartBoard)}
+function renderActions(){
+  const active=activeHuman();const p=players[0];byId("humanRack").classList.toggle("active-rack",active);byId("humanTurnTag").textContent=active?"Din tur":"Venter";
+  if(editingTable&&p.opened){
+    byId("layBtn").textContent="Lag ny gruppe";byId("undoBtn").textContent="Flytt valgte hit";byId("rollbackBtn").style.display="inline-block";
+    byId("layBtn").disabled=!active||selected.size===0;byId("undoBtn").disabled=!active||selected.size===0||targetGroupId===null;
+    byId("endBtn").textContent=tableChanged()?"Kontroller og avslutt":"Trekk brikke og avslutt tur";
+  }else{
+    byId("layBtn").textContent="Legg ut valgte";byId("undoBtn").textContent="Ta tilbake utlegg";byId("rollbackBtn").style.display="none";
+    byId("layBtn").disabled=!active||selected.size<3;byId("undoBtn").disabled=!active||staged.length===0;
+    byId("endBtn").textContent=staged.length?"Legg ut og avslutt tur":"Trekk brikke og avslutt tur";
+  }
+  if(settings.mode==="puzzle")byId("endBtn").textContent="Kontroller løsning";byId("endBtn").disabled=!active;byId("turnText").textContent=current===0?"Din tur":players[current].name;byId("stockCount").textContent=stock.length;
+  byId("timerText").textContent=timerSeconds===null?"—":timerSeconds+"s";
+}
+function renderAll(){if(!players.length)return;renderPlayers();renderBoard();renderHand();renderActions();renderExtras();saveGame()}
+function toggleSelection(id){if(!activeHuman())return;markedHint.clear();if(selected.has(id))selected.delete(id);else selected.add(id);renderAll()}
+function startHumanTurn(){
+  if(current!==0||finished)return;
+  busy=false;selected.clear();markedHint.clear();targetGroupId=null;staged=[];undoStack=[];
+  editingTable=players[0].opened;
+  if(editingTable){turnStartBoard=cloneBoard(board);turnStartHand=players[0].hand.map(cloneTile);workingBoard=cloneBoard(board)}
+  else{workingBoard=null;turnStartBoard=[];turnStartHand=[]}
+  startClock();renderAll();
+}
+function stopClock(){if(timerInterval){clearInterval(timerInterval);timerInterval=null}}
+function startClock(resumeClock=false){stopClock();if(!resumeClock)timerSeconds=settings.time||null;if(resumeClock&&timerSeconds===0){timeExpired();return}if(!timerSeconds){timerSeconds=null;renderActions();return}renderActions();timerInterval=setInterval(()=>{if(paused||timerSeconds===null)return;timerSeconds--;byId("timerText").textContent=timerSeconds+"s";byId("timerText").classList.toggle("urgent",timerSeconds<=10);if(timerSeconds<=0){timeExpired()}else saveGame()},1000)}
+function stageSelected(){
+  if(current!==0||busy||finished||players[0].opened)return;
+  const chosen=players[0].hand.filter(t=>selected.has(t.id));const checked=meldCheck(chosen);
+  if(!checked){setStatus("De valgte brikkene danner ikke en gyldig gruppe eller rekke.");return}
+  checkpoint();sound("tile");const group=makeGroup(chosen);stampGroup(group);players[0].hand=players[0].hand.filter(t=>!selected.has(t.id));staged.push(group);selected.clear();sortHand(players[0].hand);
+  const total=staged.reduce((sum,g)=>sum+meldCheck(g.tiles).points,0);
+  setStatus(total<openingTarget()?"Utlegget er "+total+" av "+openingTarget()+" poeng. Legg til flere gyldige grupper.":"Åpningskravet er nådd. Avslutt turen for å åpne.");renderAll();
+}
+function restoreStaged(){staged.forEach(g=>{for(const tile of g.tiles)if(tile.color==="joker")tile.jokerAs=null;players[0].hand.push(...g.tiles)});staged=[];selected.clear();sortHand(players[0].hand)}
+function undoStaged(){
+  if(current!==0||busy||finished)return;
+  if(editingTable){rollbackTable();return}
+  if(!staged.length)return;checkpoint();restoreStaged();setStatus("Utlegget er tatt tilbake.");renderAll();
+}
+function selectedItems(){
+  const result=[];
+  if(editingTable){
+    for(const group of workingBoard||[])for(const tile of group.tiles)if(selected.has(tile.id))result.push({tile,source:"board",groupId:group.id});
+  }
+  for(const tile of players[0].hand)if(selected.has(tile.id))result.push({tile,source:"hand",groupId:null});
+  return result;
+}
+function moveSelectedToNew(){
+  if(!editingTable||current!==0||busy||finished)return;
+  const items=selectedItems();if(!items.length){setStatus("Velg minst én brikke først.");return}
+  checkpoint();sound("tile");const ids=new Set(items.map(item=>item.tile.id));
+  for(const item of items)if(item.source==="board"&&item.tile.color==="joker")item.tile.jokerAs=null;
+  for(const group of workingBoard)group.tiles=group.tiles.filter(tile=>!ids.has(tile.id));
+  workingBoard=workingBoard.filter(group=>group.tiles.length>0);
+  players[0].hand=players[0].hand.filter(tile=>!ids.has(tile.id));
+  workingBoard.push(makeGroup(items.map(item=>item.tile)));selected.clear();targetGroupId=null;sortHand(players[0].hand);
+  setStatus("Brikkene er flyttet til en ny gruppe. Fortsett å bygge til alle gruppene er gyldige.");renderAll();
+}
+function moveSelectedToTarget(){
+  if(!editingTable||current!==0||busy||finished||targetGroupId===null)return;
+  const targetId=targetGroupId;const items=selectedItems().filter(item=>!(item.source==="board"&&item.groupId===targetId));
+  if(!items.length){setStatus("Velg brikker fra hånden eller fra en annen gruppe.");return}
+  if(!workingBoard.some(g=>g.id===targetId)){targetGroupId=null;setStatus("Velg en gruppe på bordet først.");renderAll();return}
+  checkpoint();sound("tile");const ids=new Set(items.map(item=>item.tile.id));
+  for(const item of items)if(item.source==="board"&&item.tile.color==="joker")item.tile.jokerAs=null;
+  for(const group of workingBoard)group.tiles=group.tiles.filter(tile=>!ids.has(tile.id));
+  workingBoard=workingBoard.filter(group=>group.tiles.length>0);
+  players[0].hand=players[0].hand.filter(tile=>!ids.has(tile.id));
+  const target=workingBoard.find(group=>group.id===targetId);
+  if(!target){setStatus("Målgruppen ble fjernet. Lag en ny gruppe med de valgte brikkene.");renderAll();return}
+  target.tiles.push(...items.map(item=>item.tile));selected.clear();sortHand(players[0].hand);
+  setStatus("Brikkene er flyttet til målgruppen. Du kan fortsatt splitte og flytte flere.");renderAll();
+}
+function rollbackTable(){
+  if(!editingTable)return;checkpoint();board=cloneBoard(turnStartBoard);players[0].hand=turnStartHand.map(cloneTile);workingBoard=cloneBoard(turnStartBoard);
+  selected.clear();targetGroupId=null;sortHand(players[0].hand);setStatus("Denne turens flyttinger er angret.");renderAll();
+}
+function tileIds(groups){return new Set(groups.flatMap(group=>group.tiles.map(tile=>tile.id)))}
+function validateWorkingBoard(){
+  if(!workingBoard||!workingBoard.length)return {ok:false,message:"Bordet må inneholde gyldige grupper."};
+  const seen=new Set();
+  for(const group of workingBoard){
+    if(group.tiles.length<3)return {ok:false,message:"En gruppe har færre enn tre brikker. Flytt dem videre eller angre turen."};
+    const checked=meldCheck(group.tiles);if(!checked)return {ok:false,message:"En gruppe på bordet er ugyldig. Flytt brikker eller angre turen."};
+    for(const tile of group.tiles){if(seen.has(tile.id))return {ok:false,message:"En brikke er brukt mer enn én gang."};seen.add(tile.id)}
+  }
+  const required=tileIds(turnStartBoard);for(const id of required)if(!seen.has(id))return {ok:false,message:"Alle brikkene som lå på bordet, må fortsatt inngå i en gyldig gruppe."};
+  const startingHandIds=new Set(turnStartHand.map(tile=>tile.id));const playedIds=[...startingHandIds].filter(id=>!players[0].hand.some(tile=>tile.id===id));
+  if(!playedIds.length)return {ok:false,message:"Du må bruke minst én brikke fra hånden når du legger om bordet."};
+  for(const id of playedIds)if(!seen.has(id))return {ok:false,message:"Alle brikkene du har lagt ut fra hånden må være med i gyldige grupper."};
+  for(const group of workingBoard)stampGroup(group);
+  return {ok:true};
+}
+function tilePoints(tile){return tile.color==="joker"?30:tile.value}
+function finish(winnerIndex,exhausted){if(finished)return;roundWinner=winnerIndex;
+  stopClock();if(botTimerId){clearTimeout(botTimerId);botTimerId=null}finished=true;busy=false;editingTable=false;workingBoard=null;timerSeconds=null;
+  const totals=players.map(p=>p.hand.reduce((sum,tile)=>sum+tilePoints(tile),0));let lines=[];
+  if(exhausted){
+    const low=totals[winnerIndex];let winnerScore=0;
+    players.forEach((p,i)=>{if(i===winnerIndex)return;const difference=totals[i]-low;p.score=-difference;winnerScore+=difference});
+    players[winnerIndex].score=winnerScore;
+  }else{
+    const winnerScore=totals.reduce((sum,value,i)=>sum+(i===winnerIndex?0:value),0);
+    players.forEach((p,i)=>p.score=i===winnerIndex?winnerScore:-totals[i]);
+  }
+  series.total=players.map((p,i)=>(series.total[i]||0)+p.score);const gained=recordResult(winnerIndex);sound(winnerIndex===0?"win":"draw");log(players[winnerIndex].name+" vant runde "+series.round+".");snapshot("Runden er ferdig");
+  lines=players.map(p=>p.name+": "+(p.score>=0?"+":"")+p.score+" poeng");
+  byId("resultTitle").textContent=winnerIndex===0?"Du vant!":players[winnerIndex].name+" vant!";
+  byId("resultText").textContent=exhausted?players[winnerIndex].name+" hadde lavest brikkeverdi da ingen kunne spille videre. Poeng: "+lines.join(" · "):"Poeng for runden: "+lines.join(" · ");
+  if(settings.mode==="puzzle"){byId("resultTitle").textContent=winnerIndex===0?"Oppgave løst!":"Prøv igjen";byId("resultText").textContent=winnerIndex===0?"Alle brikkene er lagt ut i en gyldig løsning.":"Oppgaven må løses på én tur."}else if(settings.mode==="knockout"){byId("resultTitle").textContent=winnerIndex!==0?"Slått ut":series.round===3?"Turneringsmester!":"Videre til neste runde";}if(gained)byId("resultText").textContent+=" · +"+gained+" XP";if(series.round===series.rounds&&series.rounds>1&&settings.mode!=="knockout"){const high=Math.max(...series.total);const leaders=players.filter((p,i)=>series.total[i]===high).map(p=>p.name);byId("resultText").textContent+=" · Sammenlagt: "+leaders.join(" og ")+" ("+high+" poeng)."}byId("overlay").classList.add("show");setStatus(players[winnerIndex].name+" vant runden.");renderAll();
+}
+function endByLowest(){let winner=0;let lowest=Infinity;players.forEach((p,i)=>{const total=p.hand.reduce((sum,t)=>sum+tilePoints(t),0);if(total<lowest){lowest=total;winner=i}});finish(winner,true)}
+function beginBotTurns(message){
+  stopClock();timerSeconds=null;editingTable=false;workingBoard=null;turnStartBoard=[];turnStartHand=[];staged=[];selected.clear();targetGroupId=null;
+  current=(current+1)%players.length;busy=true;renderAll();setStatus(message+" Motspillerne spiller …");scheduleBot();
+}
+function completeHumanTurn(played,message){
+  log(settings.name+": "+message);snapshot(message);sound(played?"tile":"draw");const p=players[0];if(settings.mode==="puzzle"){finish(played&&p.hand.length===0?0:1,false);return}if(p.hand.length===0){finish(0,false);return}
+  if(played||stock.length>0)passesAtEmptyPool=0;
+  else if(stock.length===0){passesAtEmptyPool++;if(passesAtEmptyPool>=players.length){endByLowest();return}}
+  else passesAtEmptyPool=0;
+  beginBotTurns(message);
+}
+function endHumanTurn(){
+  if(current!==0||busy||finished)return;const p=players[0];
+  if(!p.opened){
+    if(staged.length){
+      const total=staged.reduce((sum,g)=>sum+meldCheck(g.tiles).points,0);
+      if(total<openingTarget()){setStatus("Første melding må være minst "+openingTarget()+" poeng. Legg til grupper eller ta tilbake utlegget.");return}
+      for(const group of staged){stampGroup(group);board.push(group)}staged=[];p.opened=true;selected.clear();editingTable=false;
+      stopClock();setStatus("Første melding godkjent.");renderAll();completeHumanTurn(true,"Du åpnet med minst "+openingTarget()+" poeng.");return;
+    }
+    if(settings.mode==="puzzle"){finish(1,false);return}if(stock.length){drawFor(p,1);passesAtEmptyPool=-1;setStatus("Du trakk én brikke.");}
+    else setStatus("Bunken er tom. Du passer.");
+    stopClock();completeHumanTurn(false,"Turen er over.");return;
+  }
+  if(editingTable&&tableChanged()){
+    const validation=validateWorkingBoard();if(!validation.ok){setStatus(validation.message);return}
+    const startingHandIds=new Set(turnStartHand.map(tile=>tile.id));const playedIds=[...startingHandIds].filter(id=>!p.hand.some(tile=>tile.id===id));
+    if(!playedIds.length){setStatus("Du må legge ut minst én brikke fra hånden. Ellers kan du angre og trekke.");return}
+    board=cloneBoard(workingBoard);editingTable=false;workingBoard=null;selected.clear();targetGroupId=null;stopClock();renderAll();completeHumanTurn(true,"Bordet er gyldig og turen er godkjent.");return;
+  }
+  if(settings.mode==="puzzle"){finish(1,false);return}if(stock.length){drawFor(p,1);passesAtEmptyPool=-1;setStatus("Du trakk én brikke.");}
+  else setStatus("Bunken er tom. Du passer.");
+  editingTable=false;workingBoard=null;selected.clear();targetGroupId=null;stopClock();completeHumanTurn(false,"Turen er over.");
+}
+function timeExpired(){
+  stopClock();const p=players[0];
+  if(!p.opened&&staged.length&&staged.reduce((sum,g)=>sum+(meldCheck(g.tiles)?.points||0),0)>=openingTarget()){endHumanTurn();return}
+  if(editingTable&&tableChanged()){const check=validateWorkingBoard();if(check.ok){endHumanTurn();return}}
+  if(editingTable&&tableChanged()){
+    board=cloneBoard(turnStartBoard);p.hand=turnStartHand.map(cloneTile);workingBoard=null;editingTable=false;selected.clear();targetGroupId=null;if(stock.length)passesAtEmptyPool=-1;drawFor(p,settings.penalty);
+    setStatus("Tiden er ute. Bordet er gjenopprettet; straff opptil "+settings.penalty+" brikker.");renderAll();completeHumanTurn(false,"Tidsavbrudd: straffebrikker.");
+  }else{
+    if(editingTable){board=cloneBoard(turnStartBoard);p.hand=turnStartHand.map(cloneTile);workingBoard=null;editingTable=false}
+    if(staged.length)restoreStaged();selected.clear();targetGroupId=null;if(stock.length){passesAtEmptyPool=-1;drawFor(p,1)}
+    setStatus("Tiden er ute. Turen avsluttes med ett trekk fra bunken.");renderAll();completeHumanTurn(false,"Tidsavbrudd.");
+  }
+}
+function tryExtendBoard(p){
+  let played=false,progress=true;
+  while(progress){
+    progress=false;
+    for(let i=0;i<p.hand.length&&!progress;i++){
+      const tile=p.hand[i];
+      for(const group of board){
+        const check=meldCheck(group.tiles.concat([tile]));
+        if(check){group.tiles.push(tile);stampGroup(group);p.hand.splice(i,1);played=true;progress=true;break}
+      }
+    }
+  }
+  return played;
+}
+function partitionTiles(tiles,budget){return globalThis.RummyAI.partition(tiles,budget)}
+function botRearrange(p,expert){
+let attempts=0;const max=expert?64:22;const singleBudget=expert?22:max;
+const hand=p.hand.slice().sort((a,b)=>tilePoints(b)-tilePoints(a));const candidates=board.slice().sort((a,b)=>Number(b.tiles.some(t=>t.color==="joker"))-Number(a.tiles.some(t=>t.color==="joker")));
+function apply(groups,extra){if(++attempts>max)return false;const all=groups.flatMap(g=>g.tiles.map(t=>({...cloneTile(t),jokerAs:null}))).concat(extra.map(cloneTile));if(all.length>19)return false;const parts=partitionTiles(all,expert?1100:500);if(!parts)return false;const ids=new Set(groups.map(g=>g.id));board=board.filter(g=>!ids.has(g.id));parts.forEach(m=>{const g=makeGroup(m.tiles);stampGroup(g);board.push(g)});p.hand=p.hand.filter(t=>!extra.some(e=>e.id===t.id));return true}
+single:for(const g of candidates){for(const t of hand){if(attempts>=singleBudget)break single;if(apply([g],[t]))return true}}
+if(expert){for(const g of candidates.slice(0,10)){for(let i=0;i<Math.min(hand.length,8);i++)for(let j=i+1;j<Math.min(hand.length,8);j++){if(attempts>=36)break;if(apply([g],[hand[i],hand[j]]))return true}}for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++)for(const t of hand.slice(0,5)){if(attempts>=max)return false;if(candidates[i].tiles.length+candidates[j].tiles.length>14)continue;if(attempts>=54)break;if(apply([candidates[i],candidates[j]],[t]))return true}if(board.length<=3&&board.flatMap(g=>g.tiles).length<=17){for(const t of hand.slice(0,6))if(apply(board.slice(),[t]))return true}}
+return false}
+function botTurn(p){
+let played=false;const level=botLevel(p),threatened=players.some(q=>q!==p&&q.hand.length<=4);
+const put=melds=>{for(const m of melds){const g=makeGroup(m.tiles);stampGroup(g);board.push(g)}if(melds.length){p.hand=removeTiles(p.hand,melds);played=true}};
+if(p.opened){
+const options=findMelds(p.hand);
+if(level==="hard"||level==="expert")put(globalThis.RummyAI.plan(p.hand,options,p.style,threatened,level==="expert"));
+else if(options.length){options.sort((a,b)=>globalThis.RummyAI.score(b,p.style,threatened)-globalThis.RummyAI.score(a,p.style,threatened));
+put([level==="easy"?options[Math.floor(rand()*Math.min(4,options.length))]:options[0]]);
+if(level==="normal"&&p.hand.length){const rest=findMelds(p.hand);rest.sort((a,b)=>globalThis.RummyAI.score(b,p.style,threatened)-globalThis.RummyAI.score(a,p.style,threatened));if(rest.length&&(p.style!=="safe"||threatened))put([rest[0]])}}
+if(p.hand.length&&(level!=="easy"||!played)&&tryExtendBoard(p))played=true;
+if((level==="hard"||level==="expert"||p.style==="joker"&&level!=="easy")&&p.hand.length){
+for(let n=0;n<(level==="expert"?2:1);n++){if(!botRearrange(p,level==="expert"))break;played=true;if(!p.hand.length)break}}
+}else{const opening=openingMelds(p.hand,findMelds(p.hand),openingTarget());if(opening?.length){put(opening);p.opened=true}}
+if(!played&&stock.length)drawFor(p,1);sortHand(p.hand);return played}
+function scheduleBot(delay=settings.speed){if(botTimerId)clearTimeout(botTimerId);if(!paused&&!finished)botTimerId=setTimeout(runBot,Math.max(0,delay))}
+function runBot(){
+  botTimerId=null;if(finished||paused)return;const p=players[current];const poolBefore=stock.length;const before=new Set(p.hand.map(t=>t.id));const played=botTurn(p);lastBotIds=new Set([...before].filter(id=>!p.hand.some(t=>t.id===id)));
+  if(!p.hand.length){finish(current,false);return}
+  if(played||poolBefore>0)passesAtEmptyPool=0;else if(stock.length===0){passesAtEmptyPool++;if(passesAtEmptyPool>=players.length){endByLowest();return}}else passesAtEmptyPool=0;
+  const message=played?p.name+" la ut brikker.":poolBefore>0?p.name+" trakk én brikke.":p.name+" passer; bunken er tom.";
+  log(message);snapshot(message);sound(played?"tile":"draw");current=(current+1)%players.length;
+  if(current===0){busy=false;startHumanTurn();setStatus("Din tur. Legg ut, eller del og flytt brikker på bordet.");renderAll()}
+  else{renderAll();setStatus(message);scheduleBot()}
+}
+byId("layBtn").addEventListener("click",()=>editingTable?moveSelectedToNew():stageSelected());
+byId("undoBtn").addEventListener("click",()=>editingTable?moveSelectedToTarget():undoStaged());
+byId("rollbackBtn").addEventListener("click",rollbackTable);
+byId("endBtn").addEventListener("click",endHumanTurn);
+byId("newGameTop").addEventListener("click",showMenu);
+byId("resultMenu").addEventListener("click",()=>{byId("overlay").classList.remove("show");showMenu()});
+byId("playAgain").addEventListener("click",nextRound);
+byId("resumeBtn").addEventListener("click",resume);
+byId("startBtn").addEventListener("click",startSeries);
+byId("applyBtn").addEventListener("click",()=>{readSettings(false);saveGame();fillMenu();resume()});
+byId("tutorialBtn").addEventListener("click",()=>{byId("tutorialText").hidden=!byId("tutorialText").hidden});
+byId("fullBtn").addEventListener("click",()=>{try{if(document.fullscreenElement)document.exitFullscreen()?.catch(()=>{});else document.documentElement.requestFullscreen()?.catch(()=>setStatus("Fullskjerm er ikke tilgjengelig i denne visningen."))}catch{setStatus("Fullskjerm er ikke tilgjengelig i denne visningen.")}});
+byId("stepUndo").addEventListener("click",undoStep);
+byId("returnBtn").addEventListener("click",returnToHand);
+for(const [id,mode] of [["sortColor","color"],["sortValue","value"],["sortManual","manual"]])byId(id).addEventListener("click",()=>{if(!activeHuman())return;sortMode=mode;sortHand(players[0].hand);renderAll()});
+dropZone(byId("board"),()=>{if(editingTable)moveSelectedToNew();else stageSelected()});
+dropZone(byId("hand"),e=>{if(!activeHuman())return;const target=e.target.closest("[data-tile-id]");const hand=players[0].hand;const i=hand.findIndex(t=>t.id===dragged);if(i<0){returnToHand();return}if(target&&Number(target.dataset.tileId)!==dragged){checkpoint();sortMode="manual";const [t]=hand.splice(i,1);const j=hand.findIndex(t=>t.id===Number(target.dataset.tileId));hand.splice(j<0?hand.length:j,0,t)}selected.clear()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!paused&&started&&!finished){showMenu();return}if(!activeHuman()||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undoStep()}});
+byId("modeSetting").addEventListener("change",modeDescription);
+byId("freeBtn").addEventListener("click",()=>{freeLayout=!freeLayout;renderAll()});
+byId("tidyBtn").addEventListener("click",()=>{freeLayout=false;groupPositions={};groupOrder=[];renderAll()});
+for(const [id,step] of [["zoomOut",-.1],["zoomIn",.1]])byId(id).addEventListener("click",()=>{boardZoom=Math.max(.65,Math.min(1.65,Math.round((boardZoom+step)*100)/100));groupPositions={};renderAll()});
+byId("board").addEventListener("dragover",e=>{if(freeLayout&&draggedGroup!==null)e.preventDefault()});
+byId("board").addEventListener("drop",e=>{if(freeLayout&&draggedGroup!==null)placeGroup(e)});
+byId("hintBtn").addEventListener("click",giveHint);
+byId("clearSelection").addEventListener("click",()=>{selected.clear();markedHint.clear();targetGroupId=null;renderAll()});
+byId("replayBtn").addEventListener("click",openReplay);
+byId("replayPrev").addEventListener("click",()=>{replayIndex=Math.max(0,replayIndex-1);renderReplay()});
+byId("replayNext").addEventListener("click",()=>{replayIndex=Math.min(replays.length-1,replayIndex+1);renderReplay()});
+byId("replayClose").addEventListener("click",closeReplay);
+document.addEventListener("pointerup",()=>{if(picking){picking=false;renderAll()}});
+document.addEventListener("pointercancel",()=>{if(picking){picking=false;renderAll()}});
+document.addEventListener("keydown",e=>{if(!activeHuman()||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==="h"){e.preventDefault();giveHint()}if(e.key.toLowerCase()==="r"){e.preventDefault();freeLayout=false;groupPositions={};groupOrder=[];renderAll()}if(e.key==="Enter"){e.preventDefault();endHumanTurn()}if(e.key.toLowerCase()==="n"){e.preventDefault();editingTable?moveSelectedToNew():stageSelected()}});
+window.addEventListener("pagehide",saveGame);
+applyTheme();restoreGame();applyTheme();showMenu();
+})();
