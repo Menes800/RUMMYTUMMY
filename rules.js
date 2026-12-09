@@ -18,7 +18,7 @@ function assignJokers(tiles,jokers,assignments){
   return result;
 }
 function meldCheck(tiles){
-  if(tiles.length<3)return null;
+  if(tiles.length<3||tiles.length>13||new Set(tiles.map(t=>t.id)).size!==tiles.length)return null;
   const natural=tiles.filter(t=>t.color!=="joker"),jokers=tiles.filter(t=>t.color==="joker");
   let best=null;
   if(tiles.length<=4&&natural.length>0){
@@ -62,10 +62,12 @@ function stampGroup(group){
 }
 function findMelds(hand,limit=4000){
 let work=0;const found=new Map(),jokers=hand.filter(t=>t.color==="joker"),natural=hand.filter(t=>t.color!=="joker");
+const byColorValue=new Map();for(const t of natural){const k=t.color+":"+t.value;const bucket=byColorValue.get(k)||[];bucket.push(t);byColorValue.set(k,bucket)}
+const slot=(c,v)=>(byColorValue.get(c+":"+v)||[]).concat(jokers);
 function add(ts){if(found.size>=limit||ts.length<3)return;const key=ts.map(t=>t.id).sort((a,b)=>a-b).join(",");if(found.has(key))return;const check=meldCheck(ts);if(check)found.set(key,{tiles:ts.slice(),...check})}
 function build(slots,i,ts,used){if(found.size>=limit||++work>80000)return;if(i===slots.length){add(ts);return}for(const t of slots[i])if(!used.has(t.id)){used.add(t.id);ts.push(t);build(slots,i+1,ts,used);ts.pop();used.delete(t.id)}}
-for(let v=1;v<=13;v++){const slots=colors.map(color=>natural.filter(t=>t.value===v&&t.color===color).concat(jokers));for(let mask=0;mask<16;mask++){const chosen=slots.filter((_,i)=>mask&(1<<i));if(chosen.length>=3&&chosen.every(s=>s.length))build(chosen,0,[],new Set())}}
-for(const color of colors){const slots=Array.from({length:13},(_,i)=>natural.filter(t=>t.color===color&&t.value===i+1).concat(jokers));for(let a=0;a<13;a++)for(let b=a+2;b<13;b++){const sub=slots.slice(a,b+1);if(sub.some(s=>!s.length))break;if(sub.filter(s=>s.every(t=>t.color==="joker")).length>jokers.length)break;build(sub,0,[],new Set())}}
+for(let v=1;v<=13;v++){const slots=colors.map(color=>slot(color,v));for(let mask=0;mask<16;mask++){const chosen=slots.filter((_,i)=>mask&(1<<i));if(chosen.length>=3&&chosen.every(s=>s.length))build(chosen,0,[],new Set())}}
+for(const color of colors){const slots=Array.from({length:13},(_,i)=>slot(color,i+1));for(let a=0;a<13;a++)for(let b=a+2;b<13;b++){const sub=slots.slice(a,b+1);if(sub.some(s=>!s.length))break;if(sub.filter(s=>s.every(t=>t.color==="joker")).length>jokers.length)break;build(sub,0,[],new Set())}}
 return [...found.values()]}
 function bitCount(value){let count=0;while(value){value&=value-1;count++}return count}
 function openingMelds(hand,melds,target=30){
