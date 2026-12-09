@@ -36,5 +36,25 @@ function partition(tiles,budget=700){
  }
  return dfs(new Set(tiles.map(t=>t.id)));
 }
-root.RummyAI=Object.freeze({score,plan,partition});
+/* Bounded lookahead scores retained tiles by potential pairs/runs and penalty risk.
+   No opponent hands, stock contents or future draws are consulted. */
+function potential(hand){
+ let score=0;for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++){
+  const a=hand[i],b=hand[j];if(a.color==="joker"||b.color==="joker")continue;
+  if(a.value===b.value&&a.color!==b.color)score+=2.5;
+  if(a.color===b.color){const gap=Math.abs(a.value-b.value);if(gap===1)score+=3;else if(gap===2)score+=1.5}
+ }return score;
+}
+function masterPlan(hand,options,style,threatened){
+ const ranked=options.map(m=>({m,s:score(m,style,threatened)})).sort((a,b)=>b.s-a.s).slice(0,120);
+ let best=[],bestValue=-Infinity,steps=0;const used=new Set();
+ function visit(start,list,total){
+ if(++steps>9500)return;
+ const remaining=hand.filter(t=>!used.has(t.id));const risk=remaining.reduce((n,t)=>n+(t.color==="joker"?30:t.value),0);
+ const value=total+(remaining.length===0?100000:0)+potential(remaining)*(threatened?.35:1.7)-risk*(threatened?.65:.18);
+ if(value>bestValue){bestValue=value;best=list.slice()}if(!remaining.length)return;
+ for(let i=start;i<ranked.length&&steps<9500;i++){const {m,s}=ranked[i];if(m.tiles.some(t=>used.has(t.id)))continue;m.tiles.forEach(t=>used.add(t.id));list.push(m);visit(i+1,list,total+s);list.pop();m.tiles.forEach(t=>used.delete(t.id))}
+ }visit(0,[],0);return best;
+}
+root.RummyAI=Object.freeze({score,plan,partition,masterPlan,potential});
 })(globalThis);
