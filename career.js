@@ -1,7 +1,7 @@
 /* V4: career, statistics, collections and portable saves. Pure functions. */
 (function(root){
 "use strict";
-const modes=["classic","career","ranked","quick","daily","puzzle","knockout","custom","sandbox"];
+const modes=["classic","career","ranked","quick","daily","puzzle","knockout","custom","sandbox","league","survival"];
 const botIds=["mia","jonas","sara","victor","emma","noah","olivia","leo","nora","adam","ida","elias"];
 const collections=[
  {key:"green",type:"theme",name:"Klassisk grønn",level:1,color:"#24553f"},
@@ -40,18 +40,20 @@ const keys=["rummy16.settings","rummy16.profile","rummy16.game"];
 const obj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const integer=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
 const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi;
-function settingsValid(s){return obj(s)&&typeof s.name==="string"&&s.name.length<=24&&integer(s.players,2,4)&&modes.includes(s.mode||"classic")&&["easy","normal","hard","expert"].includes(s.difficulty)&&num(s.time,0,120)&&integer(s.rounds,1,10)&&num(s.speed,100,5000)&&num(s.size??1,.5,2)&&integer(s.handSize??14,1,26)&&integer(s.opening??30,0,100)&&integer(s.penalty??3,0,10)&&integer(s.puzzle??0,0,5)&&(!s.opponents||Array.isArray(s.opponents)&&s.opponents.every(x=>botIds.includes(x)))}
+function settingsValid(s){return obj(s)&&typeof s.name==="string"&&s.name.length<=24&&integer(s.players,2,4)&&modes.includes(s.mode||"classic")&&["easy","normal","hard","expert","master"].includes(s.difficulty)&&num(s.time,0,120)&&integer(s.rounds,1,10)&&num(s.speed,100,5000)&&num(s.size??1,.5,2)&&integer(s.handSize??14,1,26)&&integer(s.opening??30,0,100)&&integer(s.penalty??3,0,10)&&integer(s.puzzle??0,0,37)&&(!s.opponents||Array.isArray(s.opponents)&&s.opponents.every(x=>botIds.includes(x)))}
 function profileValid(p){if(!obj(p))return false;for(const k of ["games","wins","xp","rating","best","tournaments","tournamentWins","streak","bestStreak","bestTurn"])if(p[k]!==undefined&&!num(p[k],0,1e9))return false;if((p.wins||0)>(p.games||0))return false;if(p.points!==undefined&&!num(p.points,-1e9,1e9))return false;
 if(p.matches!==undefined&&(!Array.isArray(p.matches)||p.matches.length>2000||!p.matches.every(m=>obj(m)&&typeof m.date==="string"&&typeof m.win==="boolean"&&num(m.points,-1e6,1e6)&&(!m.opponents||Array.isArray(m.opponents)&&m.opponents.every(x=>typeof x==="string")))))return false;
 for(const k of ["daily","rivals","season","weekly","eventClaims"])if(p[k]!==undefined&&!obj(p[k]))return false;
 if(p.rivals&&!Object.values(p.rivals).every(r=>obj(r)&&num(r.games,0,1e9)&&num(r.wins,0,r.games)))return false;
 if(p.season&&(!["games","wins","xp"].every(k=>num(p.season[k],0,1e9))||typeof p.season.id!=="string"))return false;
 if(p.weekly&&(!["games","wins","points"].every(k=>num(p.weekly[k],0,1e9))||typeof p.weekly.key!=="string"||!Array.isArray(p.weekly.claimed)))return false;
-return p.puzzles===undefined||Array.isArray(p.puzzles)&&p.puzzles.every(x=>integer(x,0,5))}
+if(p.league!==undefined&&p.league!==null&&(!obj(p.league)||!integer(p.league.season,1,100000)||!integer(p.league.division,0,3)||!integer(p.league.round,0,13)||!["regular","semifinal","final","finished"].includes(p.league.phase)||!Array.isArray(p.league.rows)||p.league.rows.length!==13||new Set(p.league.rows.map(r=>r.id)).size!==13||!p.league.rows.every(r=>obj(r)&&["human",...botIds].includes(r.id)&&integer(r.games,0,12)&&integer(r.wins,0,r.games)&&integer(r.points,0,36)&&num(r.difference,-12000,12000))||!Array.isArray(p.league.fixtures)||!Array.isArray(p.league.playoff)))return false;
+if(p.monthly!==undefined&&!obj(p.monthly))return false;if(p.trophies!==undefined&&!Array.isArray(p.trophies))return false;
+return p.puzzles===undefined||Array.isArray(p.puzzles)&&p.puzzles.every(x=>integer(x,0,35))}
 function tileValid(t){if(!obj(t)||!integer(t.id,0,105))return false;const expected=t.id>=104?["joker",0]:[["blue","red","black","orange"][Math.floor(t.id/26)],1+t.id%13];if(t.color!==expected[0]||t.value!==expected[1])return false;return (["blue","red","black","orange"].includes(t.color)&&integer(t.value,1,13)||t.color==="joker"&&t.value===0)&&(!t.jokerAs||obj(t.jokerAs)&&["blue","red","black","orange"].includes(t.jokerAs.color)&&integer(t.jokerAs.value,1,13))}
 const tilesValid=a=>Array.isArray(a)&&a.length<=106&&a.every(tileValid);
 const groupsValid=a=>Array.isArray(a)&&a.length<=106&&a.every(g=>obj(g)&&integer(g.id,0,1000000)&&tilesValid(g.tiles));
-function gameValid(g){if(g===null)return true;if(!obj(g)||![16,21,30,40].includes(g.version)||!settingsValid(g.settings)||!Array.isArray(g.players)||g.players.length<2||g.players.length>4||!integer(g.current,0,g.players.length-1)||!g.players.every(p=>obj(p)&&typeof p.name==="string"&&tilesValid(p.hand))||!tilesValid(g.stock)||!groupsValid(g.board)||!groupsValid(g.staged||[])||!obj(g.series)||!Array.isArray(g.series.total)||!integer(g.series.round,1,10)||!integer(g.series.rounds,1,10))return false;
+function gameValid(g){if(g===null)return true;if(!obj(g)||![16,21,30,40,50].includes(g.version)||!settingsValid(g.settings)||!Array.isArray(g.players)||g.players.length<2||g.players.length>4||!integer(g.current,0,g.players.length-1)||!g.players.every(p=>obj(p)&&typeof p.name==="string"&&tilesValid(p.hand))||!tilesValid(g.stock)||!groupsValid(g.board)||!groupsValid(g.staged||[])||!obj(g.series)||!Array.isArray(g.series.total)||!integer(g.series.round,1,10)||!integer(g.series.rounds,1,10))return false;
 if(g.editingTable&&(!groupsValid(g.workingBoard)||!groupsValid(g.turnStartBoard)||!tilesValid(g.turnStartHand)))return false;
 if(!integer(g.nextGroupId,0,1000000)||!integer(g.passesAtEmptyPool??0,-1,4)||!g.players.every(p=>typeof p.opened==="boolean"&&Number.isFinite(p.score))||g.series.total.length!==g.players.length||!g.series.total.every(Number.isFinite))return false;
 if(g.metrics&&(!obj(g.metrics)||!["seconds","turns","tiles","bestTurn","draws"].every(k=>num(g.metrics[k],0,1e9))))return false;
