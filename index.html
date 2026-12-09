@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RUMMYTUMMY – V3.0</title>
-<link rel="stylesheet" href="styles.css?v=3.0">
+<title>RUMMYTUMMY – V3.1</title>
+<link rel="stylesheet" href="styles.css?v=3.1">
 </head>
 <body>
 <div class="app">
 <header>
-  <div class="brand"><div class="logo">R</div><div><div class="eyebrow">Tallbrikkespill</div><h1>RUMMYTUMMY <span style='font-size:11px;color:var(--muted)'>V3.0</span></h1></div></div>
+  <div class="brand"><div class="logo">R</div><div><div class="eyebrow">Classic Table</div><h1>RUMMYTUMMY <span class="version">V3.1</span></h1></div></div>
   <div class="header-actions"><div class="pill" id="gamePill">1 spiller · 3 motspillere</div><button class="btn secondary" id="fullBtn">Fullskjerm</button><button class="btn secondary" id="newGameTop">Meny</button></div>
 </header>
 <div class="layout">
@@ -43,9 +43,9 @@
 </div>
 </div>
 <div class="overlay" id="overlay">
-  <div class="dialog"><div class="trophy">🏆</div><h2 id="resultTitle">Du vant!</h2><p id="resultText">Bra spilt.</p><button class="btn" id="playAgain">Neste runde</button> <button class="btn secondary" id="resultMenu">Meny</button></div>
+  <div class="dialog"><h2 id="resultTitle">Du vant!</h2><p id="resultText">Bra spilt.</p><button class="btn" id="playAgain">Neste runde</button> <button class="btn secondary" id="resultMenu">Meny</button></div>
 </div>
-<div class="menu-overlay" id="menu"><section class="menu-panel"><div class="eyebrow">Rummy · Desktop edition</div><h2>RUMMYTUMMY</h2><p>Sett sammen rekker og grupper, åpne med 30 poeng og bli først tom for brikker.</p><div class="menu-actions"><button class="btn" id="resumeBtn">Fortsett spill</button><button class="btn secondary" id="tutorialBtn">Hvordan spiller jeg?</button></div><div class="career-head"><div><strong id="careerRank"></strong><small id="careerXP"></small><div class="xpbar"><i id="xpBar"></i></div></div><div class="rankmark" id="rankMark">◆</div></div><div class="menu-grid">
+<div class="menu-overlay" id="menu"><section class="menu-panel"><div class="eyebrow">Classic Table · Solospill</div><h2>RUMMYTUMMY</h2><p>Sett sammen rekker og grupper, åpne med 30 poeng og bli først tom for brikker.</p><div class="menu-actions"><button class="btn" id="resumeBtn">Fortsett spill</button><button class="btn secondary" id="tutorialBtn">Hvordan spiller jeg?</button></div><div class="career-head"><div><strong id="careerRank"></strong><small id="careerXP"></small><div class="xpbar"><i id="xpBar"></i></div></div><div class="rankmark" id="rankMark" aria-hidden="true"></div></div><div class="menu-grid">
 <label class="field">Spillmodus<select id="modeSetting"><option value="classic">Klassisk</option><option value="career">Karriere</option><option value="ranked">Rangert solo</option><option value="quick">Hurtigspill</option><option value="daily">Dagens utfordring</option><option value="puzzle">Puslespill</option><option value="knockout">Utslagsturnering</option><option value="custom">Egendefinert</option><option value="sandbox">Sandkasse</option></select></label><div class="mode-note" id="modeDescription"></div>
 <label class="field">Ditt navn<input id="nameSetting" maxlength="24" value="Deg"></label>
 <label class="field">Antall spillere<select id="playerSetting"><option>2</option><option>3</option><option selected>4</option></select></label>
