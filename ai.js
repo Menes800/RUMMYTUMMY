@@ -46,7 +46,7 @@ function potential(hand){
  }return score;
 }
 function masterPlan(hand,options,style,threatened){
- const ranked=options.map(m=>({m,s:score(m,style,threatened)})).sort((a,b)=>b.s-a.s).slice(0,120);
+ const traits=root.RummyV6?.personality(style,threatened);const ranked=options.map(m=>({m,s:score(m,style,threatened)-(traits?.joker||0)*m.tiles.filter(t=>t.color==="joker").length})).sort((a,b)=>b.s-a.s).slice(0,120);
  const links=new Map(hand.map(t=>[t.id,[]])),penalty=t=>t.color==="joker"?30:t.value;
  let remainingPotential=0,risk=hand.reduce((n,t)=>n+penalty(t),0);
  for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++){
@@ -59,10 +59,17 @@ function masterPlan(hand,options,style,threatened){
  function visit(start,list,total){
   if(++steps>limit)return;
   const empty=used.size===hand.length;
-  const value=total+(empty?100000:0)+remainingPotential*(threatened?.35:1.7)-risk*(threatened?.65:.18);
+  const personality=traits;const value=total+(empty?100000:0)+remainingPotential*(personality?.pairs??(threatened?.35:1.7))-risk*(personality?.risk??(threatened?.65:.18));
   if(value>bestValue){bestValue=value;best=list.slice()}if(empty)return;
   for(let i=start;i<ranked.length&&steps<limit;i++){const {m,s}=ranked[i];if(m.tiles.some(t=>used.has(t.id)))continue;m.tiles.forEach(take);list.push(m);visit(i+1,list,total+s);list.pop();m.tiles.slice().reverse().forEach(release)}
  }visit(0,[],0);return best;
 }
-root.RummyAI=Object.freeze({score,plan,partition,masterPlan,potential});
+/* Prefer legal board extensions that retain useful combinations. Work is bounded. */
+function extensionChoice(hand,board,style,threatened,level,random=Math.random){
+ const R=root.RummyRules,traits=root.RummyV6?.personality(style,threatened)||{pairs:1.5,risk:.4,joker:6};const candidates=[];
+ const links=new Map(hand.map(t=>[t.id,0]));for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++){const v=potential([hand[i],hand[j]]);links.set(hand[i].id,links.get(hand[i].id)+v);links.set(hand[j].id,links.get(hand[j].id)+v)}
+ for(const t of hand)for(const g of board){const c=R.meldCheck(g.tiles.concat(t));if(!c)continue;const s=20+(t.color==="joker"?30:t.value)*traits.risk-(links.get(t.id)||0)*traits.pairs-(t.color==="joker"?traits.joker:0)+(style==="run"&&c.kind==="Rekke"?5:style==="group"&&c.kind==="Gruppe"?5:0);candidates.push({tile:t,group:g,score:s})}
+ candidates.sort((a,b)=>b.score-a.score||a.tile.id-b.tile.id||a.group.id-b.group.id);if(!candidates.length)return null;return level==="easy"?candidates[Math.floor(random()*Math.min(4,candidates.length))]:candidates[0]
+}
+root.RummyAI=Object.freeze({score,plan,partition,masterPlan,potential,extensionChoice});
 })(globalThis);
