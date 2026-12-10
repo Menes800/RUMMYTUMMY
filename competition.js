@@ -30,7 +30,15 @@ if(type===5){const g=run(c,a,6),g2=group(a+2,rest),hand=[[c,a+2],[c,a+3],[d,a+3]
 const g3=run(c,a,7),hand3=[[c,a+3],...group(v,rest)];p={opened:true,hand:hand3,groups:[g3],solution:[run(c,a,4),run(c,a+3,4),group(v,rest)],goal:"Del rekken og legg ut en ny gruppe samme tur.",difficulty:"Vanskelig"}}
 return p}
 function catalog(){return Array.from({length:30},(_,i)=>puzzle("catalog-v5-"+i,i))}
-function bestSimple(hand,board,opened,threshold){const R=root.RummyRules;if(!opened){const m=R.openingMelds(hand,R.findMelds(hand,600),threshold);return {count:m?.reduce((n,x)=>n+x.tiles.length,0)||0,kind:"Åpningskombinasjon"}}const options=R.findMelds(hand,600);let best=root.RummyAI.plan(hand,options,"flex",true,true).reduce((n,x)=>n+x.tiles.length,0);let kind="Kombinasjoner på hånden";for(const g of board){let n=0;for(const t of hand){if(R.meldCheck(g.tiles.concat(t)))n++}if(n&&best===0){best=1;kind="Utvidelse på bordet"}}return {count:best,kind}}
+function bestSimple(hand,board,opened,threshold){
+ const R=root.RummyRules,options=R.findMelds(hand,600);
+ const label=t=>t.color==="joker"?"Joker":({blue:"Blå",red:"Rød",black:"Svart",orange:"Oransje"}[t.color]||t.color)+" "+t.value;
+ const describe=plan=>(plan||[]).slice(0,8).map(m=>({kind:m.kind,tiles:m.tiles.map(label),points:m.points}));
+ if(!opened){const m=R.openingMelds(hand,options,threshold);return {count:m?.reduce((n,x)=>n+x.tiles.length,0)||0,kind:"Åpningskombinasjon",examples:describe(m)}}
+ const plan=root.RummyAI.plan(hand,options,"flex",true,true);let best=plan.reduce((n,x)=>n+x.tiles.length,0),kind="Kombinasjoner på hånden",examples=describe(plan);
+ if(!best)outer:for(const g of board)for(const t of hand)if(R.meldCheck(g.tiles.concat(t))){best=1;kind="Utvidelse på bordet";examples=[{kind:"Utvidelse",tiles:[label(t)],target:g.tiles.map(label)}];break outer}
+ return {count:best,kind,examples}
+}
 function windowStats(matches,n){const m=matches.slice(0,n),wins=m.filter(x=>x.win).length;return {games:m.length,wins,rate:m.length?Math.round(wins/m.length*100):0,points:m.reduce((s,x)=>s+x.points,0),best:Math.max(0,...m.map(x=>x.bestTurn||0))}}
 root.RummyV5=Object.freeze({ids,divisions,schedule,newLeague,ranked,prepare,submit,catalog,puzzle,hash,bestSimple,windowStats});
 })(globalThis);
