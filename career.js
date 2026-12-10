@@ -17,6 +17,7 @@ const collections=[
  {key:"porcelain",type:"tile",name:"Porselen",level:3,color:"#eef4f7"},
  {key:"dark",type:"tile",name:"Mørk",level:5,color:"#343b40"},
  {key:"stone",type:"tile",name:"Stein",level:8,color:"#d0cdc3"},
+ {key:"pearl",type:"tile",name:"Perlemor",level:20,color:"#faf4ef"},{key:"platinum",type:"tile",name:"Platina",level:50,color:"#e7edf1"},{key:"ultimate",type:"tile",name:"Ultimate",level:100,color:"#fff7d9"},
  {key:"rookie",type:"title",name:"Nykommer",level:1},
  {key:"regular",type:"title",name:"Fast spiller",level:3},
  {key:"tactician",type:"title",name:"Taktiker",level:5},
