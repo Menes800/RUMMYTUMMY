@@ -1,6 +1,6 @@
 /* V4 offline shell; only same-origin requests inside the game scope. */
-const CACHE="rummytummy-v10.2.2";
-const SHELL=["./","./index.html","./styles.css?v=10.2.2","./rules.js?v=10.2.2","./ai.js?v=10.2.2","./career.js?v=10.2.2","./competition.js?v=10.2.2","./experience.js?v=10.2.2","./premium.js?v=10.2.2","./game.js?v=10.2.2","./pwa.js?v=10.2.2","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png"];
+const CACHE="rummytummy-v10.2.3";
+const SHELL=["./","./index.html","./styles.css?v=10.2.3","./rules.js?v=10.2.3","./ai.js?v=10.2.3","./career.js?v=10.2.3","./competition.js?v=10.2.3","./experience.js?v=10.2.3","./premium.js?v=10.2.3","./game.js?v=10.2.3","./pwa.js?v=10.2.3","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(url=>new Request(url,{cache:"reload"}))))));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith("rummytummy-")&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
 self.addEventListener("fetch",event=>{const req=event.request,url=new URL(req.url);if(req.method!=="GET"||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
