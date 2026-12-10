@@ -24,8 +24,14 @@ async function request(path,{method="GET",body,token,prefer}={}){
 }
 function sessionFrom(data){const id=data?.user?.id;if(!uuid(id)||typeof data.access_token!=="string"||typeof data.refresh_token!=="string")throw Error("Innloggingen ga ingen gyldig økt.");return {id,email:String(data.user.email||""),access:data.access_token,refresh:data.refresh_token,expires:Date.now()+Math.max(30,Number(data.expires_in)||3600)*1000}}
 function persist(s){root.localStorage.setItem(tokenKey(s.id),JSON.stringify(s));return s}
-async function login(email,password){const s=sessionFrom(await request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}}));const u=await request("/auth/v1/user",{token:s.access});if(u?.id!==s.id)throw Error("Kunne ikke bekrefte kontoen.");return persist(s)}
-async function signup(email,password){return request("/auth/v1/signup?redirect_to="+encodeURIComponent(HOME),{method:"POST",body:{email,password}})}
+function normalizeUsername(input){const u=String(input||"").trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(u))throw Error("Brukernavn må ha 3–24 tegn: a–z, 0–9 eller _.");return u}
+function loginAddress(input){const raw=String(input||"").trim();return raw.includes("@")?raw:normalizeUsername(raw)+"@accounts.rummytummy.invalid"}
+function recoveryCode(){const bytes=root.crypto.getRandomValues(new Uint8Array(16));return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").match(/.{4}/g).join("-")}
+function validNewPassword(p){return typeof p==="string"&&p.length>=12&&new TextEncoder().encode(p).length<=72}
+async function login(identifier,password){const email=loginAddress(identifier);const s=sessionFrom(await request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}}));const u=await request("/auth/v1/user",{token:s.access});if(u?.id!==s.id)throw Error("Kunne ikke bekrefte kontoen.");return persist(s)}
+async function simpleAccount(action,username,password,code){if(!validNewPassword(password))throw Error("Velg minst 12 tegn og maksimalt 72 UTF-8-byte.");return request("/functions/v1/rummy-simple-accounts",{method:"POST",body:{action,username:normalizeUsername(username),password,recoveryCode:code}})}
+async function signup(username,password,code){return simpleAccount("signup",username,password,code)}
+async function recover(username,password,code){return simpleAccount("recover",username,password,code)}
 async function session(id){if(!uuid(id))throw Error("Logg inn først.");const run=async()=>{const s=read(tokenKey(id));if(!s||s.id!==id||!s.refresh||!s.access)throw Error("Logg inn på nytt. Dine lokale data er beholdt.");if(s.expires>Date.now()+90000)return s;
  const next=sessionFrom(await request("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:s.refresh}}));if(next.id!==id)throw Error("Kontoen stemmer ikke.");return persist(next)};
  return root.navigator?.locks?root.navigator.locks.request("rummy13-refresh-"+id,run):run()
@@ -51,5 +57,5 @@ async function archiveSync(s,local,db){const remote={format:"RUMMYTUMMY-ARCHIVE"
  await batch("match_events",plan.events.map(e=>eventRow(s.id,e)),"user_id,match_id,sequence");
  await db.merge(remote,true);return {matches:remote.matches.length+plan.newMatches.length,events:remote.events.length+plan.events.length}
 }
-root.RummyAccount=Object.freeze({uuid,scope,localKey,dbName,select,meta,writeMeta,mark,decision,errorText,login,signup,session,logout,remoteSave,uploadSave,profile,archivePlan,archiveSync});
+root.RummyAccount=Object.freeze({uuid,scope,localKey,dbName,select,meta,writeMeta,mark,decision,errorText,normalizeUsername,loginAddress,recoveryCode,validNewPassword,login,signup,recover,session,logout,remoteSave,uploadSave,profile,archivePlan,archiveSync});
 })(globalThis);

@@ -868,3 +868,6 @@ body.custom-felt .table-frame,body.custom-felt .table-layout{background:var(--cu
 
 /* V13 optional accounts */
 .free-play-note{font-size:12px;margin:4px 0 8px;line-height:1.4}#accountStatus{overflow-wrap:anywhere}#accountControls .menu-actions{flex-wrap:wrap}#accountForm input{width:100%;min-width:0}#accountLocalNote{overflow-wrap:anywhere}
+
+/* V13.1: email-free registration */
+#accountCreatePanel,#accountRecoverPanel{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}#accountCreatePanel summary,#accountRecoverPanel summary{cursor:pointer;font-weight:700}#accountCreateForm,#accountRecoverForm{margin-top:12px}#accountRecoveryDisplay{padding:12px;border:1px solid #bc9f62;border-radius:8px;margin-top:10px}#accountRecoveryGenerated{font-family:monospace;letter-spacing:.5px;width:100%;margin:10px 0}
