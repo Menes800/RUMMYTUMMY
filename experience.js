@@ -8,9 +8,9 @@ function signature(g){return g.tiles.map(t=>t.id+":"+(t.jokerAs?t.jokerAs.color+
 function boardDelta(before,after){
  const old=new Map(before.map(g=>[g.id,signature(g)])),now=new Map(after.map(g=>[g.id,signature(g)]));
  const oldIds=new Set(before.flatMap(g=>g.tiles.map(t=>t.id)));
- const oldMembership=new Map();for(const g of before)for(const t of g.tiles)oldMembership.set(t.id,signature(g));
+ const oldMembership=new Map();for(const g of before)for(const t of g.tiles)oldMembership.set(t.id,{group:g.id,sig:signature(g),joker:t.jokerAs?JSON.stringify(t.jokerAs):""});
  const newTiles=[],movedTiles=[],changedGroups=[];
- for(const g of after){const sig=now.get(g.id);if(old.get(g.id)!==sig)changedGroups.push(g.id);for(const t of g.tiles){if(!oldIds.has(t.id))newTiles.push(t.id);else if(oldMembership.get(t.id)!==sig)movedTiles.push(t.id)}}
+ for(const g of after){const sig=now.get(g.id);if(old.get(g.id)!==sig)changedGroups.push(g.id);for(const t of g.tiles){if(!oldIds.has(t.id))newTiles.push(t.id);else {const prev=oldMembership.get(t.id);if((prev.group!==g.id&&prev.sig!==sig)||prev.joker!==(t.jokerAs?JSON.stringify(t.jokerAs):""))movedTiles.push(t.id)}}}
  return {newTiles,movedTiles,changedGroups,removedGroups:before.filter(g=>!now.has(g.id)).length};
 }
 function aggregateMoves(moves){const fresh=new Set(),moved=new Set(),groups=new Set();for(const m of moves){for(const id of m.newTiles)fresh.add(id);for(const id of m.movedTiles)moved.add(id);for(const id of m.changedGroups)groups.add(id)}return {fresh,moved,groups}}
