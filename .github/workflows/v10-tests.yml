@@ -1,7 +1,7 @@
 name: RummyTummy V10 tests
 on:
   push:
-    branches: [main, v10-premium]
+    branches: [main, v10-premium, v10-mobile]
   pull_request:
     branches: [main]
 permissions:
@@ -17,7 +17,7 @@ jobs:
           node-version: '22'
       - run: npm test
       - run: npm install --no-save --package-lock=false playwright
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - name: Start static server and run browser smoke test
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/rummy-server.log 2>&1 &
@@ -25,3 +25,4 @@ jobs:
           trap 'kill $server || true' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
           node tests/browser-smoke.cjs
+          node tests/mobile-smoke.cjs

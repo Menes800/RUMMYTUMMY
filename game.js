@@ -105,7 +105,7 @@ function undoStep(){if(!activeHuman()||!undoStack.length)return;const s=undoStac
 function returnToHand(){if(!activeHuman())return;const original=new Set((editingTable?turnStartHand:staged.flatMap(g=>g.tiles)).map(t=>t.id));const groups=editingTable?workingBoard:staged;const moving=groups.flatMap(g=>g.tiles).filter(t=>selected.has(t.id)&&original.has(t.id));if(!moving.length){setStatus("Velg egne brikker som du har lagt ut denne turen.");return}const ids=new Set(moving.map(t=>t.id));if(!editingTable&&groups.some(g=>{const left=g.tiles.filter(t=>!ids.has(t.id));return left.length&&!meldCheck(left)})){setStatus("Ta tilbake hele gruppen, eller bruk Angre trekk.");return}checkpoint();groups.forEach(g=>g.tiles=g.tiles.filter(t=>!ids.has(t.id)));if(editingTable)workingBoard=groups.filter(g=>g.tiles.length);else staged=groups.filter(g=>g.tiles.length);moving.forEach(t=>{t.jokerAs=null;players[0].hand.push(t)});selected.clear();targetGroupId=null;sortHand(players[0].hand);renderAll()}
 function renderExtras(){if(!players.length)return;const gs=editingTable?(workingBoard||[]):board.concat(staged);const invalid=gs.filter(g=>!meldCheck(g.tiles)).length;byId("boardSummary").textContent=gs.length+" grupper · "+gs.reduce((n,g)=>n+g.tiles.length,0)+" brikker"+(invalid?" · "+invalid+" uferdige":"");byId("boardSummary").classList.toggle("warning",invalid>0);byId("clearSelection").disabled=!activeHuman()||!selected.size;byId("modeGoal").textContent=settings.mode==="puzzle"?series.goal||"Løs oppgaven på én tur.":settings.mode==="knockout"?"Utslag: "+["Kvartfinale","Semifinale","Finale"][series.round-1]:settings.mode==="league"?"Liga · "+({regular:"Ligakamp",semifinal:"Semifinale",final:"Finale"}[series.leagueStage]||"Ligakamp"):settings.mode==="survival"?"Overlevelse · trinn "+series.round+"/8":settings.mode==="daily"?"Dagens utfordring · "+series.day:modeNames[settings.mode]||"Klassisk";byId("hintBtn").disabled=!canHint();byId("coachBtn").disabled=!canHint();byId("replayBtn").disabled=!replays.length;byId("freeBtn").classList.toggle("active",freeLayout);byId("zoomLabel").textContent=Math.round((settings.autoFit==="on"&&!freeLayout?fitFactor:boardZoom)*100)+" %";byId("gamePill").textContent=settings.mode==="puzzle"?"Solo · Puslespill":"1 spiller · "+(players.length-1)+" motspillere";byId("ruleHand").textContent=settings.handSize;byId("ruleOpening").textContent=openingTarget();byId("rulePenalty").textContent=settings.penalty;byId("roundInfo").textContent="Runde "+series.round+" av "+series.rounds+" · "+({easy:"Lett",normal:"Middels",hard:"Vanskelig",expert:"Ekspert",master:"Mester"}[settings.mode==="league"||settings.mode==="survival"?botLevel(players[1]):settings.difficulty]);const list=byId("scoreList");list.replaceChildren();players.forEach((p,i)=>{if(settings.mode==="puzzle"&&i>0)return;const row=document.createElement("div");row.className="scoreline";const a=document.createElement("span"),b=document.createElement("strong");a.textContent=p.name;b.textContent=(series.total[i]>=0?"+":"")+(series.total[i]||0);row.append(a,b);list.append(row)});const h=byId("history");h.replaceChildren();history.slice(0,14).forEach(s=>{const d=document.createElement("div");d.textContent=s;h.append(d)});const points=staged.reduce((n,g)=>n+(meldCheck(g.tiles)?.points||0),0);byId("openingProgress").textContent=players[0].opened?"Åpnet ✓":"Åpning: "+points+" / "+openingTarget();byId("stepUndo").disabled=!activeHuman()||!undoStack.length;byId("returnBtn").disabled=!activeHuman()||!selected.size;byId("autoPlace").disabled=!activeHuman()||competitive()||!selected.size;byId("selectHand").disabled=!activeHuman();byId("timerText").classList.toggle("urgent",timerSeconds!==null&&timerSeconds<=10);byId("playAgain").textContent=canContinue()?"Neste runde":"Spill igjen"}
 function fillMenu(){fillDisplay();for(const [id,key] of Object.entries({nameSetting:"name",playerSetting:"players",difficultySetting:"difficulty",timeSetting:"time",roundSetting:"rounds",speedSetting:"speed",themeSetting:"theme",soundSetting:"sound",motionSetting:"motion",modeSetting:"mode",tileSetting:"tile",sizeSetting:"size",openingSetting:"opening",handSetting:"handSize",penaltySetting:"penalty",puzzleSetting:"puzzle",avatarSetting:"avatar",titleSetting:"title",musicSetting:"music",autoTidySetting:"autoTidy"}))byId(id).value=settings[key];byId("resumeBtn").disabled=!started;byId("resumeBtn").textContent=finished?(canContinue()?"Neste runde":"Se resultat"):"Fortsett spill";byId("applyBtn").disabled=false;byId("profileStats").textContent="Statistikk · "+profile.games+" runder · "+profile.wins+" seire · "+(profile.games?Math.round(100*profile.wins/profile.games):0)+" % seiersprosent · beste runde "+profile.best+" poeng · sammenlagt "+profile.points+" poeng · "+profile.tournamentWins+"/"+profile.tournaments+" turneringer vunnet. Utmerkelser: "+([profile.wins>=1?"Første seier":null,profile.wins>=10?"Ti seire":null,profile.best>=100?"100-poengsrunde":null,profile.tournamentWins>=1?"Turneringsmester":null].filter(Boolean).join(" · ")||"Ingen ennå");fillOpponents();modeDescription();profilePanel();renderV4();renderV5();renderCareerV6()}
-function showMenu(){stopMusic();pauseMetrics();paused=true;stopClock();if(botTimerId){clearTimeout(botTimerId);botTimerId=null}saveGame();fillMenu();showHomePage("play");byId("menu").classList.add("show")}
+function showMenu(){byId("mobileQuick").hidden=true;document.body.classList.remove("mobile-info-open","mobile-tools-open");byId("mobileTools").setAttribute("aria-expanded","false");byId("mobileInfo").setAttribute("aria-expanded","false");stopMusic();pauseMetrics();paused=true;stopClock();if(botTimerId){clearTimeout(botTimerId);botTimerId=null}saveGame();fillMenu();showHomePage("play");byId("menu").classList.add("show")}
 function resume(){if(!started)return;paused=false;resumeMetrics();if(!finished)startMusic();byId("menu").classList.remove("show");if(finished){if(canContinue())nextRound();else byId("overlay").classList.add("show");return}byId("overlay").classList.remove("show");if(current===0){busy=false;startClock(true);renderAll()}else{busy=true;renderAll();scheduleBot(settings.speed)}}
 function readSettings(all){const extras={speed:Number(byId("speedSetting").value),theme:byId("themeSetting").value,sound:byId("soundSetting").value,motion:byId("motionSetting").value,tile:byId("tileSetting").value,size:Number(byId("sizeSetting").value)||1,avatar:byId("avatarSetting").value,title:byId("titleSetting").value,music:byId("musicSetting").value,autoTidy:byId("autoTidySetting").value};if(!unlocked(extras.avatar))extras.avatar="initial";if(!unlocked(extras.title))extras.title="rookie";if(!unlocked(extras.theme))extras.theme="green";if(!unlocked(extras.tile))extras.tile="classic";settings={...settings,...extras,...(all?{name:byId("nameSetting").value.trim()||"Deg",players:Number(byId("playerSetting").value),difficulty:byId("difficultySetting").value,time:Number(byId("timeSetting").value),rounds:Number(byId("roundSetting").value),mode:byId("modeSetting").value,opening:Number(byId("openingSetting").value),handSize:Number(byId("handSetting").value),penalty:Number(byId("penaltySetting").value),puzzle:Number(byId("puzzleSetting").value),opponents:[...byId("opponentChoices").querySelectorAll("input:checked")].map(i=>i.value)}:{})};if(all)normalizeMode();store("rummy16.settings",settings);applyTheme()}
 function startSeries(){if(started&&!finished&&!window.confirm("Starte nytt spill og erstatte den pågående runden?"))return;readSettings(true);if(!prepareSeries())return;history=[];started=true;paused=false;byId("menu").classList.remove("show");newGame()}
@@ -145,13 +145,13 @@ function makeTile(tile,button,selectedNow,editable){
   if(tile.color==="joker"){el.textContent="★";const small=document.createElement("small");small.textContent=tile.jokerAs?colorNames[tile.jokerAs.color].slice(0,1)+" "+tile.jokerAs.value:"JOKER";el.title=tileLabel(tile);el.appendChild(small)}
   else el.textContent=String(tile.value);
   el.dataset.moveId=String(tile.id);el.setAttribute("aria-label",tileLabel(tile));if(button)el.setAttribute("aria-pressed",String(selectedNow));
-  if(button&&editable){el.addEventListener("click",e=>{if(e.shiftKey)return;toggleSelection(tile.id)});el.addEventListener("pointerdown",e=>{if(!e.shiftKey||e.button!==0)return;e.preventDefault();picking=true;pickValue=!selected.has(tile.id);if(pickValue)selected.add(tile.id);else selected.delete(tile.id);el.classList.toggle("selected",pickValue);el.draggable=false});el.addEventListener("pointerenter",e=>{if(!picking||!e.buttons)return;if(pickValue)selected.add(tile.id);else selected.delete(tile.id);el.classList.toggle("selected",pickValue)});el.draggable=true;el.dataset.tileId=tile.id;el.addEventListener("dragstart",e=>dragStart(e,tile));el.addEventListener("dragend",()=>{dragged=null;el.classList.remove("dragging");renderAll()})}
+  if(button&&editable){el.addEventListener("click",e=>{if(e.shiftKey)return;toggleSelection(tile.id)});el.addEventListener("pointerdown",e=>{if(!e.shiftKey||e.button!==0)return;e.preventDefault();picking=true;pickValue=!selected.has(tile.id);if(pickValue)selected.add(tile.id);else selected.delete(tile.id);el.classList.toggle("selected",pickValue);el.draggable=false});el.addEventListener("pointerenter",e=>{if(!picking||!e.buttons)return;if(pickValue)selected.add(tile.id);else selected.delete(tile.id);el.classList.toggle("selected",pickValue)});el.draggable=!window.matchMedia("(pointer: coarse)").matches;el.dataset.tileId=tile.id;el.addEventListener("dragstart",e=>dragStart(e,tile));el.addEventListener("dragend",()=>{dragged=null;el.classList.remove("dragging");renderAll()})}
   return el;
 }
 function renderMeld(group,pending,editable){
   const checked=meldCheck(group.tiles);const card=document.createElement("div");
   card.dataset.groupId=group.id;card.className="meld"+(pending?" pending":"")+(editable&&targetGroupId===group.id?" target":"")+(!checked?" invalid":"")+(settings.moveMarks==="on"&&group.tiles.some(t=>lastBotIds.has(t.id))?" fresh":"");if(editable&&!pending)dropZone(card,()=>{targetGroupId=group.id;moveSelectedToTarget()});if(pending){if(group.tiles.some(t=>selected.has(t.id)))card.classList.add("target");card.style.cursor="pointer";card.addEventListener("click",()=>{if(!activeHuman())return;const all=group.tiles.every(t=>selected.has(t.id));group.tiles.forEach(t=>all?selected.delete(t.id):selected.add(t.id));renderAll()})}
-  const label=document.createElement("div");label.className="meld-label";if(!pending&&activeHuman()){const handle=document.createElement("span");handle.className="group-handle";handle.textContent="⠿";handle.title="Dra for å flytte gruppen";handle.style.cursor="grab";handle.draggable=true;handle.addEventListener("dragstart",e=>{draggedGroup=group.id;e.dataTransfer.setData("text/plain","group:"+group.id);e.dataTransfer.effectAllowed="move";e.stopPropagation()});handle.addEventListener("dragend",()=>{draggedGroup=null;renderAll()});label.append(handle);card.addEventListener("dragover",e=>{if(draggedGroup!==null){e.preventDefault();e.stopPropagation();card.classList.add("drop-target")}});card.addEventListener("drop",e=>{if(draggedGroup===null)return;if(freeLayout){placeGroup(e);return}e.preventDefault();e.stopPropagation();const all=orderGroups(editingTable?workingBoard:board).map(g=>g.id).filter(id=>id!==draggedGroup);const i=all.indexOf(group.id);all.splice(i<0?all.length:i,0,draggedGroup);groupOrder=all;draggedGroup=null;renderAll()})}
+  const label=document.createElement("div");label.className="meld-label";if(!pending&&activeHuman()){const handle=document.createElement("span");handle.className="group-handle";handle.textContent="⠿";handle.title="Dra for å flytte gruppen";handle.style.cursor="grab";handle.draggable=!window.matchMedia("(pointer: coarse)").matches;handle.addEventListener("dragstart",e=>{draggedGroup=group.id;e.dataTransfer.setData("text/plain","group:"+group.id);e.dataTransfer.effectAllowed="move";e.stopPropagation()});handle.addEventListener("dragend",()=>{draggedGroup=null;renderAll()});label.append(handle);card.addEventListener("dragover",e=>{if(draggedGroup!==null){e.preventDefault();e.stopPropagation();card.classList.add("drop-target")}});card.addEventListener("drop",e=>{if(draggedGroup===null)return;if(freeLayout){placeGroup(e);return}e.preventDefault();e.stopPropagation();const all=orderGroups(editingTable?workingBoard:board).map(g=>g.id).filter(id=>id!==draggedGroup);const i=all.indexOf(group.id);all.splice(i<0?all.length:i,0,draggedGroup);groupOrder=all;draggedGroup=null;renderAll()})}
   const kind=document.createElement("span");kind.textContent=checked?checked.kind:(group.tiles.length<3?"Uferdig":"Ugyldig");
   const points=document.createElement("em");points.textContent=checked?checked.points+" poeng":"";
   label.append(kind,points);
@@ -160,7 +160,7 @@ function renderMeld(group,pending,editable){
     target.addEventListener("click",event=>{event.stopPropagation();targetGroupId=group.id;renderAll()});label.appendChild(target);
   }
   card.appendChild(label);const tiles=document.createElement("div");tiles.className="tiles";
-  (checked?checked.displayTiles:group.tiles).forEach(tile=>{const t=tile.color==="joker"&&checked?{...tile,jokerAs:checked.jokerAssignments[tile.id]}:tile;const el=makeTile(t,editable,selected.has(tile.id),editable);if(editable)el.addEventListener("contextmenu",e=>{e.preventDefault();splitAt(group.id,tile.id)});tiles.appendChild(el)});
+  (checked?checked.displayTiles:group.tiles).forEach(tile=>{const t=tile.color==="joker"&&checked?{...tile,jokerAs:checked.jokerAssignments[tile.id]}:tile;const el=makeTile(t,editable,selected.has(tile.id),editable);if(editable)el.addEventListener("contextmenu",e=>{e.preventDefault();if(!window.matchMedia("(pointer: coarse)").matches)splitAt(group.id,tile.id)});tiles.appendChild(el)});
   if(settings.moveMarks==="on"&&!renderingReplay){const marks=renderedMoveMarks;if(marks.groups.has(group.id)){card.classList.add("bot-changed");card.title="Endret i motspillernes siste trekk"}for(const el of tiles.children){const id=Number(el.dataset.moveId);if(marks.fresh.has(id))el.classList.add("bot-new");else if(marks.moved.has(id))el.classList.add("bot-moved")}}card.appendChild(tiles);return card;
 }
 function orderGroups(groups){if(settings.autoTidy==="on"&&!freeLayout&&!editingTable)return groups.slice().sort((a,b)=>{const x=meldCheck(a.tiles),y=meldCheck(b.tiles);return (x?.kind||"").localeCompare(y?.kind||"")||(x?.displayTiles[0]?.value||0)-(y?.displayTiles[0]?.value||0)||a.id-b.id});return groups.slice().sort((a,b)=>{const ai=groupOrder.indexOf(a.id),bi=groupOrder.indexOf(b.id);return (ai<0?100000+a.id:ai)-(bi<0?100000+b.id:bi)})}
@@ -194,9 +194,9 @@ function renderPlayers(){
 }
 function renderHand(){
   byId("humanRack").querySelector(".rack-player strong").textContent=settings.name;byId("humanAvatar").textContent=settings.name.slice(0,2).toUpperCase();byId("humanAvatar").dataset.look=settings.avatar||"initial";byId("humanTitle").textContent=V4.collections.find(c=>c.key===settings.title)?.name||"Nykommer";
-  const area=byId("hand");area.replaceChildren();const active=activeHuman();const hand=players[0].hand;sortHand(hand);
+  const area=byId("hand"),oldX=area.scrollLeft,oldY=area.scrollTop;area.replaceChildren();const active=activeHuman();const hand=players[0].hand;sortHand(hand);
   hand.forEach(tile=>{const button=makeTile(tile,true,selected.has(tile.id),active);button.disabled=!active;area.appendChild(button)});
-  byId("handCount").textContent="("+hand.length+")";
+  area.scrollLeft=oldX;area.scrollTop=oldY;byId("handCount").textContent="("+hand.length+")";
   byId("selectHint").textContent=selected.size?selected.size+" valgt · "+(editingTable?"velg nytt sett eller mål":"velg minst 3"):"Velg brikker";
 }
 function boardSignature(groups){
@@ -204,7 +204,7 @@ function boardSignature(groups){
 }
 function tableChanged(){return editingTable&&boardSignature(workingBoard||[])!==boardSignature(turnStartBoard)}
 function renderActions(){
-  const active=activeHuman();byId("stockButton").disabled=!active||settings.mode==="puzzle"||staged.length>0||tableChanged();const p=players[0];byId("humanRack").classList.toggle("active-rack",active);byId("humanTurnTag").textContent=active?"Din tur":"Venter";
+  const active=activeHuman();const split=byId("mobileSplit");split.hidden=!editingTable;split.disabled=!active||selected.size!==1||!(workingBoard||[]).some(g=>g.tiles.some(t=>selected.has(t.id))&&meldCheck(g.tiles)?.kind==="Rekke");byId("stockButton").disabled=!active||settings.mode==="puzzle"||staged.length>0||tableChanged();const p=players[0];byId("humanRack").classList.toggle("active-rack",active);byId("humanTurnTag").textContent=active?"Din tur":"Venter";
   if(editingTable&&p.opened){
     byId("layBtn").textContent="Lag ny gruppe";byId("undoBtn").textContent="Flytt valgte hit";byId("rollbackBtn").style.display="inline-block";
     byId("layBtn").disabled=!active||selected.size===0;byId("undoBtn").disabled=!active||selected.size===0||targetGroupId===null;
@@ -215,7 +215,7 @@ function renderActions(){
     byId("endBtn").textContent=staged.length?"Legg ut og avslutt tur":"Trekk brikke og avslutt tur";
   }
   if(settings.mode==="puzzle")byId("endBtn").textContent="Kontroller løsning";byId("endBtn").disabled=!active;byId("turnText").textContent=current===0?"Din tur":players[current].name;byId("stockCount").textContent=stock.length;
-  byId("timerText").textContent=timerSeconds===null?"—":timerSeconds+"s";
+  byId("timerText").textContent=timerSeconds===null?"—":timerSeconds+"s";byId("endBtn").dataset.short=settings.mode==="puzzle"?"Kontroller":(staged.length||tableChanged())?"Avslutt":"Trekk";byId("layBtn").dataset.short=editingTable?"Ny gruppe":"Legg ut";byId("undoBtn").dataset.short=editingTable?"Flytt hit":"Ta tilbake";document.body.classList.toggle("mobile-target-ready",editingTable&&targetGroupId!==null&&selected.size>0);
 }
 function renderAll(){if(!players.length)return;byId("coachPanel").hidden=true;if(Date.now()>flashUntil){drawnIds.clear();playedFlash.clear()}renderPlayers();renderMoveStrip();renderHand();renderActions();renderExtras();renderBoard();saveGame()}
 function toggleSelection(id){if(!activeHuman())return;markedHint.clear();if(selected.has(id))selected.delete(id);else selected.add(id);renderSelectionOnly()}
@@ -509,7 +509,7 @@ function renderV5(){renderLeague();renderForm();byId("monthlyInfo").textContent=
 function renderResultV5(){const scores=byId("resultScores");scores.replaceChildren();for(const p of players.slice().sort((a,b)=>b.score-a.score)){const row=element("div","result-score"+(p===players[0]?" result-you":""));row.append(element("span","",p.name),element("strong",p.score>=0?"positive":"negative",(p.score>=0?"+":"")+p.score));scores.append(row)}byId("resultReward").textContent=resultMeta?("+"+resultMeta.xp+" XP"+(resultMeta.levelAfter>resultMeta.levelBefore?" · Nivå "+resultMeta.levelAfter+"!":"")):"";byId("resultAnalysis").hidden=true;const missed=analysisTurns.filter(t=>t.available>t.played);const el=byId("resultAnalysis");el.replaceChildren();el.append(element("p","",metrics.turns+" turer · "+metrics.tiles+" brikker lagt ut · beste trekk "+metrics.bestTurn+" · "+metrics.draws+" trukket"));el.append(element("p","",missed.length+" turer med flere brikker i en enkel kjent kombinasjon enn du la ut. Dette er en indikasjon, ikke en full optimal løsning."));for(const t of missed.slice(0,8))el.append(element("div","analysis-row","Tur "+t.turn+": "+t.played+" lagt ut · "+t.available+" mulig ("+t.kind+")"))}
 function splitAt(id,tileId){if(!activeHuman()||!editingTable)return;const group=workingBoard.find(g=>g.id===id);if(!group)return;const checked=meldCheck(group.tiles);if(checked?.kind!=="Rekke")return;const list=checked.displayTiles,i=list.findIndex(t=>t.id===tileId);if(i<=0){setStatus("Høyreklikk på brikken der den nye rekken skal begynne.");return}checkpoint();group.tiles=list.slice(0,i);const next=makeGroup(list.slice(i));workingBoard.splice(workingBoard.indexOf(group)+1,0,next);groupPositions={};selected.clear();targetGroupId=null;setStatus("Rekken delt. Fullfør begge grupper før turen avsluttes.");renderAll()}
 function autoPlaceSelected(){if(!activeHuman()||competitive()||!selected.size)return;if(!editingTable){stageSelected();return}const items=selectedItems();if(!items.length)return;const ts=items.map(i=>i.tile);for(const g of workingBoard){if(items.some(i=>i.groupId===g.id))continue;if(meldCheck(g.tiles.concat(ts.map(t=>({...t,jokerAs:null}))))){targetGroupId=g.id;moveSelectedToTarget();return}}if(meldCheck(ts.map(t=>({...t,jokerAs:null})))){moveSelectedToNew();return}setStatus("Ingen enkel gyldig plassering. Prøv å dele eller flytte grupper.")}
-function installMarquee(area){let start=null,box=null;area.addEventListener("pointerdown",e=>{if(!activeHuman()||e.button!==0||e.target.closest(".tile,.meld-label,button"))return;if(area.id==="board"&&!editingTable)return;start={x:e.clientX,y:e.clientY,add:e.shiftKey,base:new Set(selected)};box=element("div","selection-box");document.body.append(box);area.setPointerCapture?.(e.pointerId);e.preventDefault()});area.addEventListener("pointermove",e=>{if(!start)return;const x=Math.min(start.x,e.clientX),y=Math.min(start.y,e.clientY),w=Math.abs(start.x-e.clientX),h=Math.abs(start.y-e.clientY);Object.assign(box.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});selected=start.add?new Set(start.base):new Set();for(const t of area.querySelectorAll("[data-tile-id]")){const r=t.getBoundingClientRect();if(r.right>=x&&r.left<=x+w&&r.bottom>=y&&r.top<=y+h)selected.add(Number(t.dataset.tileId));t.classList.toggle("selected",selected.has(Number(t.dataset.tileId)))}});const end=()=>{if(!start)return;box?.remove();start=null;box=null;renderAll()};area.addEventListener("pointerup",end);area.addEventListener("pointercancel",end)}
+function installMarquee(area){let start=null,box=null;area.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"||!activeHuman()||e.button!==0||e.target.closest(".tile,.meld-label,button"))return;if(area.id==="board"&&!editingTable)return;start={x:e.clientX,y:e.clientY,add:e.shiftKey,base:new Set(selected)};box=element("div","selection-box");document.body.append(box);area.setPointerCapture?.(e.pointerId);e.preventDefault()});area.addEventListener("pointermove",e=>{if(!start)return;const x=Math.min(start.x,e.clientX),y=Math.min(start.y,e.clientY),w=Math.abs(start.x-e.clientX),h=Math.abs(start.y-e.clientY);Object.assign(box.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});selected=start.add?new Set(start.base):new Set();for(const t of area.querySelectorAll("[data-tile-id]")){const r=t.getBoundingClientRect();if(r.right>=x&&r.left<=x+w&&r.bottom>=y&&r.top<=y+h)selected.add(Number(t.dataset.tileId));t.classList.toggle("selected",selected.has(Number(t.dataset.tileId)))}});const end=()=>{if(!start)return;box?.remove();start=null;box=null;renderAll()};area.addEventListener("pointerup",end);area.addEventListener("pointercancel",end)}
 function stopMusic(){if(musicTimer!==null){clearInterval(musicTimer);musicTimer=null}}
 function startMusic(){stopMusic();if(settings.music!=="on"||paused||finished)return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume().catch(()=>{});const notes=[130.81,164.81,196,146.83,174.61,220,123.47,164.81];const tick=()=>{if(paused||finished){stopMusic();return}try{const now=audio.currentTime,o=audio.createOscillator(),gain=audio.createGain();o.type="sine";o.frequency.value=notes[musicStep++%notes.length];gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(.009,now+.2);gain.gain.exponentialRampToValueAtTime(.001,now+2.2);o.connect(gain);gain.connect(audio.destination);o.start();o.stop(now+2.3)}catch{}};tick();musicTimer=setInterval(tick,2400)}catch{}}
 for(const [i,p] of V5.catalog().entries()){const opt=element("option","",String(i+7).padStart(2,"0")+" · "+p.difficulty+" · "+p.goal);opt.value=String(i+6);byId("newPuzzleOptions").append(opt)}
@@ -567,5 +567,110 @@ function showCoach(){
 byId("coachBtn").addEventListener("click",()=>{if(!byId("coachPanel").hidden)byId("coachPanel").hidden=true;else showCoach()});
 byId("coachClose").addEventListener("click",()=>{byId("coachPanel").hidden=true;byId("coachBtn").focus()});
 byId("exportCsv").addEventListener("click",()=>{const blob=new Blob([V10.csv(profile.matches)],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="rummytummy-statistikk-"+dayKey()+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+/* Touch interaction adapter. All mutations route through existing rule-checked game actions. */
+const mobileQuery=window.matchMedia("(pointer: coarse) and (max-width: 1100px)");
+let mobileDrag=null,mobileGhost=null,mobileTarget=null,ignoreMobileClickUntil=0;
+const points=new Map();let pinch=null,pinchLock=false;
+const mobileBoard=byId("board"),mobileHand=byId("hand");
+function mobileMode(){document.body.classList.toggle("touch-layout",mobileQuery.matches);if(!mobileQuery.matches){document.body.classList.remove("mobile-info-open","mobile-tools-open");byId("mobileQuick").hidden=true;byId("mobileInfo").setAttribute("aria-expanded","false");byId("mobileTools").setAttribute("aria-expanded","false")}queueFit()}
+mobileQuery.addEventListener?.("change",mobileMode);
+byId("mobileInfo").addEventListener("click",()=>{const on=document.body.classList.toggle("mobile-info-open");byId("mobileInfo").setAttribute("aria-expanded",String(on))});
+byId("mobileInfoClose").addEventListener("click",()=>{document.body.classList.remove("mobile-info-open");byId("mobileInfo").setAttribute("aria-expanded","false");byId("mobileInfo").focus()});
+function closeQuick(){byId("mobileQuick").hidden=true;document.body.classList.remove("mobile-tools-open");byId("mobileTools").setAttribute("aria-expanded","false");byId("mobileTools").focus()}
+function openQuick(){if(!mobileQuery.matches)return;document.body.classList.remove("mobile-info-open");byId("mobileInfo").setAttribute("aria-expanded","false");for(const b of byId("mobileQuick").querySelectorAll("[data-mobile-action]")){const target=byId(b.dataset.mobileAction);b.disabled=target.disabled||(b.dataset.mobileAction==="mobileSplit"&&target.hidden)||(b.dataset.mobileAction==="rollbackBtn"&&target.style.display==="none");if(b.dataset.mobileAction==="undoBtn")b.textContent=target.textContent}byId("mobileQuick").hidden=false;document.body.classList.add("mobile-tools-open");byId("mobileTools").setAttribute("aria-expanded","true");byId("mobileQuickClose").focus()}
+byId("mobileTools").addEventListener("click",()=>byId("mobileQuick").hidden?openQuick():closeQuick());
+byId("mobileQuickBackdrop").addEventListener("click",closeQuick);byId("mobileQuickClose").addEventListener("click",closeQuick);
+byId("mobileQuick").addEventListener("click",e=>{const b=e.target.closest("[data-mobile-action]");if(!b||b.disabled)return;closeQuick();byId(b.dataset.mobileAction).click()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!byId("mobileQuick").hidden){e.stopImmediatePropagation();closeQuick()}},true);
+byId("handLeft").addEventListener("click",()=>mobileHand.scrollBy({left:-Math.max(100,mobileHand.clientWidth*.65),behavior:"smooth"}));
+byId("handRight").addEventListener("click",()=>mobileHand.scrollBy({left:Math.max(100,mobileHand.clientWidth*.65),behavior:"smooth"}));
+byId("mobileSplit").addEventListener("click",()=>{if(!activeHuman()||selected.size!==1)return;const id=[...selected][0],g=(workingBoard||[]).find(g=>g.tiles.some(t=>t.id===id));if(g)splitAt(g.id,id)});
+function clearMobileGhost(){mobileGhost?.remove();mobileGhost=null;mobileTarget?.classList.remove("drop-target");mobileTarget=null;document.body.classList.remove("touch-dragging")}
+function touchZone(x,y){const el=document.elementFromPoint(x,y);if(!el)return null;if(el.closest("#hand"))return mobileHand;if(el.closest("#board"))return el.closest(".meld:not(.pending)")||mobileBoard;return null}
+function mobileDrop(d,zone,x,y){
+ if(!activeHuman()||!zone)return;
+ if(d.kind==="group"){
+  if(zone===mobileHand)return;draggedGroup=d.id;
+  if(freeLayout){placeGroup({clientX:x,clientY:y,preventDefault(){},stopPropagation(){}});draggedGroup=null}
+  else if(zone.dataset.groupId!==undefined){const all=orderGroups(editingTable?workingBoard:board).map(g=>g.id).filter(id=>id!==d.id),i=all.indexOf(Number(zone.dataset.groupId));all.splice(i<0?all.length:i,0,d.id);groupOrder=all;draggedGroup=null;renderAll()}
+  else draggedGroup=null;return;
+ }
+ const tileId=d.id;if(!selected.has(tileId)){selected.clear();selected.add(tileId)}
+ markedHint.clear();const target=document.elementFromPoint(x,y);
+ if(zone===mobileHand){
+  const hand=players[0].hand;if(!hand.some(t=>t.id===tileId)){returnToHand();return}
+  const targetId=target?.closest("[data-tile-id]")?Number(target.closest("[data-tile-id]").dataset.tileId):null,moving=hand.filter(t=>selected.has(t.id)),ids=new Set(moving.map(t=>t.id));
+  if(moving.length&&!ids.has(targetId)){checkpoint();sortMode="manual";const rest=hand.filter(t=>!ids.has(t.id)),i=rest.findIndex(t=>t.id===targetId);rest.splice(i<0?rest.length:i,0,...moving);players[0].hand=rest}
+  selected.clear();renderAll();return;
+ }
+ if(editingTable&&zone.dataset.groupId!==undefined){targetGroupId=Number(zone.dataset.groupId);moveSelectedToTarget()}
+ else if(editingTable)moveSelectedToNew();else stageSelected();
+ renderSelectionOnly();
+}
+function pointerDistance(){const a=[...points.values()];return a.length===2?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0}
+function touchDown(e){
+ if(e.pointerType!=="touch"||!mobileQuery.matches)return;
+ const zone=e.target.closest("#board,#hand");if(!zone)return;
+ points.set(e.pointerId,{x:e.clientX,y:e.clientY,zone:zone.id,pan:zone.id==="board"&&!e.target.closest(".tile-button,.group-handle,button")});
+ if(points.size===2&&[...points.values()].every(p=>p.zone==="board")){
+  const distance=pointerDistance();if(distance>0){pinch={distance,start:settings.autoFit==="on"&&!freeLayout?fitFactor:boardZoom};pinchLock=true;mobileDrag=null;clearMobileGhost();e.preventDefault()}return
+ }
+ if(pinchLock||points.size!==1||!activeHuman())return;
+ const handle=e.target.closest(".group-handle"),tile=e.target.closest(".tile-button:not(:disabled)");
+ if(handle){const card=handle.closest(".meld");mobileDrag={pointer:e.pointerId,kind:"group",id:Number(card.dataset.groupId),el:handle,x:e.clientX,y:e.clientY,moved:false}}
+ else if(tile?.dataset.tileId!==undefined)mobileDrag={pointer:e.pointerId,kind:"tile",id:Number(tile.dataset.tileId),el:tile,x:e.clientX,y:e.clientY,moved:false};
+}
+function touchMove(e){
+ if(e.pointerType!=="touch"||!points.has(e.pointerId))return;
+ const prior=points.get(e.pointerId);points.set(e.pointerId,{...prior,x:e.clientX,y:e.clientY});
+ if(pinch&&points.size===2){
+  e.preventDefault();settings.autoFit="off";boardZoom=Math.max(.58,Math.min(1.65,Math.round(pinch.start*pointerDistance()/pinch.distance*100)/100));mobileBoard.style.setProperty("--zoom",String(boardZoom));mobileBoard.style.setProperty("--fit-scale","1");fitFactor=boardZoom;byId("zoomLabel").textContent=Math.round(boardZoom*100)+" %";return
+ }
+ if(pinchLock)return;
+ const d=mobileDrag;if(!d||d.pointer!==e.pointerId){if(prior.pan&&points.size===1){e.preventDefault();mobileBoard.scrollLeft-=e.clientX-prior.x;mobileBoard.scrollTop-=e.clientY-prior.y}return}
+ if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)return;
+ e.preventDefault();
+ if(!d.moved){
+  d.moved=true;document.body.classList.add("touch-dragging");
+  mobileGhost=document.createElement("div");mobileGhost.className="touch-ghost";
+  if(d.kind==="group")mobileGhost.textContent="Flytt gruppe";else{if(!selected.has(d.id)){selected.clear();selected.add(d.id);renderSelectionOnly()}const clone=d.el.cloneNode(true);clone.removeAttribute("id");clone.disabled=true;mobileGhost.append(clone);if(selected.size>1)mobileGhost.append(document.createTextNode(" ×"+selected.size))}
+  document.body.append(mobileGhost)
+ }
+ if(mobileGhost){mobileGhost.style.left=e.clientX+"px";mobileGhost.style.top=(e.clientY-22)+"px"}
+ const target=touchZone(e.clientX,e.clientY);if(target!==mobileTarget){mobileTarget?.classList.remove("drop-target");mobileTarget=target;mobileTarget?.classList.add("drop-target")}
+}
+function touchEnd(e){
+ if(!points.has(e.pointerId))return;points.delete(e.pointerId);
+ if(pinchLock){if(!points.size){pinch=null;pinchLock=false;ignoreMobileClickUntil=Date.now()+350;applyDisplay();store("rummy16.settings",settings);if(started)renderAll()}return}
+ const d=mobileDrag;if(!d||d.pointer!==e.pointerId)return;mobileDrag=null;
+ if(d.moved){ignoreMobileClickUntil=Date.now()+350;const target=touchZone(e.clientX,e.clientY);clearMobileGhost();if(e.type!=="pointercancel"){const x=e.clientX,y=e.clientY;requestAnimationFrame(()=>mobileDrop(d,target,x,y))}}
+}
+document.addEventListener("pointerdown",touchDown,{passive:false});
+document.addEventListener("pointermove",touchMove,{passive:false});
+document.addEventListener("pointerup",touchEnd,{passive:false});
+document.addEventListener("pointercancel",touchEnd,{passive:false});
+document.addEventListener("click",e=>{if(Date.now()<ignoreMobileClickUntil&&e.target.closest("#board,#hand")){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener("contextmenu",e=>{if(mobileQuery.matches&&e.target.closest("#board,#hand"))e.preventDefault()},true);
+/* Prefer native click. A delayed fallback handles missed clicks after a touch drag.
+   Limit to the primary action row so opening a panel never generates a second click. */
+let touchButton=null,pendingTouchClick=null,lastFallback=null;
+document.addEventListener("pointerdown",e=>{
+ if(e.pointerType!=="touch"||!mobileQuery.matches)return;
+ const b=e.target.closest(".actions button");if(!b||b.disabled)return;
+ touchButton={id:e.pointerId,b,x:e.clientX,y:e.clientY};
+},true);
+document.addEventListener("pointercancel",e=>{if(touchButton?.id===e.pointerId)touchButton=null},true);
+document.addEventListener("pointerup",e=>{
+ const t=touchButton;if(!t||t.id!==e.pointerId)return;touchButton=null;
+ if(t.b.disabled||!t.b.isConnected||Math.hypot(e.clientX-t.x,e.clientY-t.y)>12||document.elementFromPoint(e.clientX,e.clientY)?.closest("button")!==t.b)return;
+ const pending={b:t.b,timer:null};pendingTouchClick=pending;
+ pending.timer=setTimeout(()=>{if(pendingTouchClick!==pending)return;pendingTouchClick=null;if(t.b.disabled||!t.b.isConnected)return;lastFallback={b:t.b,until:Date.now()+500};t.b.click()},100)
+},true);
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(pendingTouchClick?.b===b){clearTimeout(pendingTouchClick.timer);pendingTouchClick=null}
+ if(e.isTrusted&&lastFallback&&Date.now()<lastFallback.until&&b===lastFallback.b){e.preventDefault();e.stopImmediatePropagation()}
+},true);
+mobileMode();
 applyTheme();restoreGame();applyTheme();showMenu();
 })();

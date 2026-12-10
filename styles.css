@@ -493,3 +493,183 @@ body[data-color-style="strong"]:not(.tile-dark) .tile.orange{--suit:#9c4400}
 @media(min-width:861px) and (max-height:820px){.coach-panel{max-height:110px}.board-tools{gap:4px}.board-tools .btn{padding:4px 7px}}
 @media(max-width:560px){.premium-stats{grid-template-columns:1fr}.coach-panel{max-height:160px}.home-tab{min-height:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* V10.1 mobile edition — desktop rules unchanged, touch-first safe areas. */
+.mobile-only,.mobile-guide{display:none}
+.install-help{border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px}
+.install-help p{margin:6px 0 0;line-height:1.5}
+.touch-ghost{position:fixed;pointer-events:none;z-index:100;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;--tilew:38px;--tileh:51px;color:#fff;font-weight:bold;padding:4px;background:#1d332bea;border-radius:7px}
+.touch-ghost .tile{opacity:.96;transform:none!important;outline:none!important;animation:none!important}
+@media(pointer:coarse) and (max-width:1100px){
+ body.touch-layout{overscroll-behavior:none}
+ .touch-layout .mobile-only{display:inline-flex;align-items:center;justify-content:center}
+ .touch-layout .app{width:100%;max-width:none;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));height:100dvh;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+ .touch-layout header{min-height:36px;margin:0 0 4px;gap:5px;flex:none}
+ .touch-layout .brand{gap:5px}.touch-layout .brand h1{font-size:14px;white-space:nowrap}.touch-layout .logo{width:24px;height:28px;font-size:18px}.touch-layout .eyebrow{display:none}
+ .touch-layout .header-actions{flex-wrap:nowrap;gap:4px}.touch-layout .header-actions .btn{font-size:11px;padding:6px 9px;min-height:32px}
+ .touch-layout #focusBtn,.touch-layout #fullBtn,.touch-layout .pill{display:none}
+ .touch-layout .layout{display:flex;flex:1;min-height:0;gap:0;overflow:hidden}
+ .touch-layout .main,.touch-layout .table-card,.touch-layout .board,.touch-layout .table-frame{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+ .touch-layout .table-card{padding:4px;border-radius:8px}
+ .touch-layout .topline{padding:0 3px 3px;gap:5px;flex:none;flex-wrap:nowrap}
+ .touch-layout .topline .section-title{font-size:11px}.touch-layout .board-summary{font-size:10px;margin-top:0}
+ .touch-layout .stats{gap:2px}.touch-layout .stat{font-size:9px;padding:2px 6px}.touch-layout .stat strong{font-size:12px;margin-top:0}.touch-layout .stock-button{padding-left:23px}.touch-layout .stock-stack{top:4px;left:4px;transform:scale(.7)}
+ .touch-layout .focus-status{display:none!important}
+ .touch-layout .table-frame{padding:3px;gap:0;border-radius:7px}
+ .touch-layout .board-tools{flex:none;flex-wrap:nowrap;overflow:auto;scrollbar-width:none;padding:2px;margin:0 0 3px;gap:4px}
+ .touch-layout .board-tools::-webkit-scrollbar{display:none}
+ .touch-layout .board-tools .btn{flex:none;min-height:30px;padding:4px 7px;font-size:11px}
+ .touch-layout .board-tools .kbd{display:none}
+ .touch-layout:not(.mobile-tools-open) .board-tools :is(#freeBtn,#tidyBtn,#autoFitBtn,#selectHand,#autoPlace,#replayBtn){display:none}
+ .touch-layout .move-strip{font-size:10px;margin:0 0 3px;padding:2px 4px;max-height:30px;overflow:hidden}
+ .touch-layout .move-strip .btn{min-height:24px}
+ .touch-layout .board-edit-bar{display:none}
+ .touch-layout .coach-panel{max-height:95px;margin-bottom:3px}
+ .touch-layout .table-layout,body.touch-layout.table-focus .table-layout,body.touch-layout[data-seats] .table-layout{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"north north north" "west center east" "south south south";gap:4px;padding:4px;flex:1;min-height:0;max-height:none;overflow:hidden;align-items:stretch}
+ .touch-layout .seat{padding:3px;border-width:1px;min-height:0;overflow:hidden;align-self:start;max-height:100%}
+ .touch-layout .seat-north{width:auto;min-width:120px;max-width:220px}
+ .touch-layout .seat-head,.touch-layout .seat-west .seat-head,.touch-layout .seat-east .seat-head{display:flex;flex-wrap:nowrap;gap:3px;justify-content:center;align-items:center}
+ .touch-layout .seat-west .seat-head,.touch-layout .seat-east .seat-head{flex-direction:column;text-align:center}
+ .touch-layout .seat .portrait{width:20px;height:20px;flex:none}
+ .touch-layout .seat-copy strong{font-size:11px;line-height:1.05}.touch-layout .seat-copy span,.touch-layout .seat-rack,.touch-layout .bot-reaction{display:none}
+ .touch-layout .seat-count{font-size:10px;white-space:nowrap}.touch-layout .seat.active{outline-width:1px;outline-offset:1px}
+ .touch-layout .board-grid{min-height:0;max-height:none;height:100%;width:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;gap:6px;padding:5px;touch-action:pan-x pan-y;--tilew:clamp(24px,calc(31px * var(--board-size,1) * var(--zoom,1) * var(--fit-scale,1)),50px);--tileh:calc(var(--tilew)*1.30)}
+ .touch-layout .board-grid .meld{max-width:100%;padding:4px;flex:none}
+ .touch-layout .board-grid .meld .tiles{flex-wrap:wrap;gap:3px}
+ .touch-layout .empty{min-height:0;height:100%;padding:5px;font-size:11px}.touch-layout .empty .spark{display:none}
+ .touch-layout .meld-label{font-size:9px;gap:3px;margin-bottom:3px;flex-wrap:wrap}
+ .touch-layout .target-btn{min-height:24px;padding:2px 5px;font-size:10px}
+ .touch-layout .group-handle{touch-action:none;min-width:20px;min-height:24px;display:inline-flex;align-items:center;justify-content:center}
+ .touch-layout .tile-button{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+ .touch-layout .tile-button:hover:not(:disabled){transform:none}
+ .touch-layout .tile-button.selected{transform:translateY(-2px)}
+ .touch-layout .hand-card{min-height:0;max-height:none;overflow:hidden;border-width:1px;align-self:end}
+ .touch-layout .hand-wrap{padding:3px 5px}
+ .touch-layout .rack-player{display:none}
+ .touch-layout .hand-head{gap:4px;margin:0 0 3px;flex-wrap:nowrap}
+ .touch-layout .hand-head .section-title{font-size:11px;white-space:nowrap}
+ .touch-layout .hand-hint{display:none}.touch-layout .opening{font-size:10px}
+ .touch-layout .toolbar{display:flex;gap:3px;flex:none}.touch-layout .toolbar .btn{min-height:27px;padding:3px 7px;font-size:10px}
+ .touch-layout .hand{--tilew:clamp(30px,calc(36px * var(--rack-scale,1)),50px);--tileh:calc(var(--tilew)*1.27);flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:0;max-height:none;gap:4px;padding:5px 4px 7px;border-bottom-width:3px;touch-action:pan-x;scrollbar-width:thin}
+ .touch-layout .hand .tile{flex:none}
+ .touch-layout .actions{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;margin-top:3px;scrollbar-width:none}
+ .touch-layout .actions .btn{flex:0 0 auto;min-height:32px;font-size:10px;white-space:nowrap;padding:5px 8px}
+ .touch-layout #endBtn{margin-left:auto;background:#e3d9bd;color:#25291f}
+ .touch-layout .help{display:none}
+ .touch-layout .side{display:none}
+ .touch-layout.mobile-info-open .side{display:block;position:fixed;z-index:8;top:max(43px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right));width:min(340px,90vw);overflow:auto;box-shadow:0 8px 35px #000b}
+ .touch-layout #mobileInfoClose{float:right;min-height:32px}
+ .touch-layout .menu-overlay,.touch-layout .modal-extra,.touch-layout .overlay{padding:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+ .touch-layout .menu-panel,.touch-layout .dialog{max-height:calc(100dvh - max(10px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));padding:12px}
+ .touch-layout .home-panel h2{font-size:24px}.touch-layout .home-panel>p{margin:4px 0 8px}
+ .touch-layout .home-nav{margin:8px 0;flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}.touch-layout .home-tab{white-space:nowrap;min-height:38px}
+ .touch-layout .home-content{min-height:0}
+ .touch-layout .menu-actions .btn,.touch-layout .field select{min-height:39px}
+}
+@media(pointer:coarse) and (max-width:1100px) and (orientation:portrait){
+ .touch-layout .mobile-guide{display:block;font-size:10px;color:#d8e4d6;text-align:center;padding:3px;flex:none}
+ .touch-layout .table-layout,body.touch-layout.table-focus .table-layout,body.touch-layout[data-seats] .table-layout{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"west north east" "center center center" "south south south"}
+ .touch-layout .seat-north{width:100%;min-width:0;max-width:none}
+ .touch-layout .seat-west .seat-head,.touch-layout .seat-east .seat-head{flex-direction:row}
+ .touch-layout .board-grid{--tilew:clamp(25px,calc(35px * var(--board-size,1) * var(--zoom,1) * var(--fit-scale,1)),52px)}
+ .touch-layout .hand{flex-wrap:wrap;overflow:auto;max-height:24dvh;--tilew:clamp(33px,calc(40px * var(--rack-scale,1)),52px)}
+ .touch-layout .actions{flex-wrap:wrap}.touch-layout .actions .btn{flex:1 1 auto;min-height:39px}
+ .touch-layout .board-tools .btn{min-height:35px}
+ .touch-layout .header-actions .btn{min-height:36px}
+}
+
+/* Preserve readable game feedback and explicit horizontal rack controls. */
+@media(pointer:coarse) and (max-width:1100px){
+ .touch-layout .board-grid{touch-action:none}
+ .touch-layout .focus-status{display:block!important;flex:1;min-width:0;font-size:10px;line-height:1.15;color:#e1eddf;padding:3px 4px;background:#26382e;border-radius:3px;overflow:hidden;max-height:28px;overflow-wrap:anywhere}
+ .touch-layout .rack-scroll{gap:3px;flex:none}
+ .touch-layout .rack-scroll .btn{min-height:27px;min-width:29px;padding:0 5px;font-size:19px}
+ .touch-layout .table-layout .board-grid .meld .tiles{flex-wrap:wrap}
+}
+@media(pointer:coarse) and (max-width:1100px) and (orientation:portrait){
+ .touch-layout .rack-scroll{display:none}
+ .touch-layout .topline{flex-wrap:wrap}
+ .touch-layout .focus-status{order:3;flex-basis:100%;max-height:30px}
+ .touch-layout .board-tools{max-width:100%}
+}
+
+@media(pointer:coarse) and (max-width:1100px){.touch-layout button:not(.tile-button){touch-action:manipulation}}
+
+/* V10.2 Clean Edition — fixed play screen, on-demand tools. */
+.mobile-quick{display:none}
+@media(pointer:coarse) and (max-width:1100px){
+ html:has(body.touch-layout),body.touch-layout{margin:0;height:100%;overflow:hidden}
+ .touch-layout .app{height:100dvh;max-height:100dvh;overflow:hidden}
+ .touch-layout header{min-height:38px;margin-bottom:2px}
+ .touch-layout .header-actions #mobileInfo{display:none}
+ .touch-layout .header-actions .btn{min-height:36px;font-size:12px;padding:5px 10px}
+ .touch-layout .mobile-guide,.touch-layout .board-tools,.touch-layout .move-strip,.touch-layout .board-edit-bar{display:none!important}
+ .touch-layout .table-card{padding:2px;border:none;background:transparent}
+ .touch-layout .table-frame{padding:2px;border-radius:7px}
+ .touch-layout .topline{padding:0 3px 3px;gap:6px;flex-wrap:nowrap;min-height:28px}
+ .touch-layout .topline>div:first-child{display:none}
+ .touch-layout .focus-status{order:0;flex:1 1 0;min-width:0;font-size:11px;white-space:nowrap;text-overflow:ellipsis;max-height:24px;background:transparent;padding:0 2px}
+ .touch-layout .stats{flex:0 0 auto;gap:4px}
+ .touch-layout .stat{padding:1px 5px;font-size:9px}
+ .touch-layout .stat strong{font-size:13px}
+ .touch-layout .stock-button{min-height:30px;padding-left:6px}
+ .touch-layout .stock-stack{display:none}
+ .touch-layout .table-layout,body.touch-layout.table-focus .table-layout,body.touch-layout[data-seats] .table-layout{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"west north east" "center center center" "south south south";padding:3px;gap:3px;overflow:hidden}
+ .touch-layout .seat{padding:3px 6px;min-width:0;max-width:none;width:100%;align-self:start;justify-self:stretch}
+ .touch-layout .seat[hidden]{display:none!important}
+ .touch-layout .seat-head,.touch-layout .seat-west .seat-head,.touch-layout .seat-east .seat-head{flex-direction:row;flex-wrap:nowrap;justify-content:space-between;gap:4px}
+ .touch-layout .seat .portrait{width:18px;height:18px}
+ .touch-layout .seat-copy strong{font-size:11px;text-align:left}
+ .touch-layout .seat-count{font-size:10px}
+ .touch-layout .board-grid{--tilew:clamp(26px,calc(37px * var(--board-size,1) * var(--zoom,1) * var(--fit-scale,1)),54px);gap:6px;padding:5px;min-height:0;max-height:none}
+ .touch-layout .meld-label{font-size:10px;line-height:1.2}
+ .touch-layout .hand-wrap{padding:3px 4px}
+ .touch-layout .hand-head{justify-content:flex-start;min-height:18px;gap:5px;margin-bottom:2px}
+ .touch-layout .hand-head .section-title{font-size:11px}
+ .touch-layout .hand-head .toolbar,.touch-layout .hand-hint{display:none}
+ .touch-layout .opening{margin-left:auto;font-size:10px}
+ .touch-layout .rack-scroll{margin-left:auto}
+ .touch-layout .hand{--tilew:clamp(32px,calc(42px * var(--rack-scale,1)),52px);--tileh:calc(var(--tilew)*1.22);padding:4px 3px 5px;gap:4px}
+ .touch-layout .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.3fr);gap:5px;margin-top:4px;overflow:visible}
+ .touch-layout .actions :is(#undoBtn,#rollbackBtn,#returnBtn,#mobileSplit){display:none!important}
+ .touch-layout.mobile-target-ready .actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .touch-layout.mobile-target-ready .actions #undoBtn{display:block!important;grid-column:3;grid-row:1}
+ .touch-layout .actions .btn{min-height:40px;font-size:0;white-space:nowrap;padding:5px;min-width:0;width:100%;margin:0}
+ .touch-layout .actions .btn::after{content:attr(data-short);font-size:13px;font-weight:750}
+ .touch-layout .actions #stepUndo{grid-column:1;grid-row:1}
+ .touch-layout .actions #layBtn{grid-column:2;grid-row:1}
+ .touch-layout .actions #endBtn{grid-column:3;grid-row:1;background:#e7d9b5;color:#242a20}
+ .touch-layout.mobile-target-ready .actions #endBtn{grid-column:4}
+ .touch-layout .coach-panel:not([hidden]){position:fixed;z-index:9;right:max(8px,env(safe-area-inset-right));top:max(45px,env(safe-area-inset-top));width:min(420px,90vw);max-height:70dvh;box-shadow:0 8px 35px #0009}
+ .touch-layout .mobile-quick:not([hidden]){display:grid;position:fixed;inset:0;z-index:30;place-items:center;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ .touch-layout .mobile-backdrop{position:absolute;inset:0;border:0;background:#0e1511ad;cursor:pointer}
+ .touch-layout .mobile-sheet{position:relative;width:min(620px,100%);max-height:100%;overflow:auto;background:#233128;border:1px solid #718477;border-radius:12px;padding:12px;box-shadow:0 8px 36px #0009}
+ .touch-layout .mobile-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .touch-layout .mobile-sheet h3{font-size:12px;color:#c6d0bf;margin:9px 0 5px}
+ .touch-layout .mobile-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:5px}
+ .touch-layout .mobile-tool-grid .btn,.touch-layout .mobile-sheet-head .btn{min-height:39px;font-size:12px;white-space:normal;touch-action:manipulation}
+ .touch-layout .home-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));overflow:visible;gap:4px;border:0}
+ .touch-layout .home-tab{white-space:normal;min-height:36px;padding:5px;border:1px solid #536358;border-radius:5px;text-align:center;font-size:11px}
+ .touch-layout .home-tab.active{background:#e7d9b5;color:#222}
+}
+@media(pointer:coarse) and (max-width:1100px) and (orientation:portrait){
+ .touch-layout .header-actions .btn{padding:5px 7px;font-size:11px}
+ .touch-layout .brand h1{font-size:12px}
+ .touch-layout .brand .version{display:none}
+ .touch-layout .topline .focus-status{white-space:normal;line-height:1.15;max-height:28px}
+ .touch-layout .rack-scroll{display:none}
+ .touch-layout .hand{--tilew:clamp(32px,calc(41px * var(--rack-scale,1)),50px);flex-wrap:wrap;overflow:auto;max-height:25dvh}
+ .touch-layout .actions .btn{min-height:44px}
+ .touch-layout .mobile-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Stretch the mobile game to the available viewport, not its content height. */
+@media(pointer:coarse) and (max-width:1100px){
+ .touch-layout .layout{align-items:stretch}
+ .touch-layout .main{height:100%}
+ .touch-layout .table-layout{flex:1 1 0;align-content:stretch}
+ .touch-layout .board-grid{align-self:stretch}
+ .touch-layout .seat-west .seat-count,.touch-layout .seat-east .seat-count{flex-basis:auto}
+ .touch-layout .stats{flex-wrap:nowrap}
+ .touch-layout .rack-scroll{flex:none}
+}
