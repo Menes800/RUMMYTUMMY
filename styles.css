@@ -791,3 +791,41 @@ body[data-color-style] .replay-board .tile:not(.joker){font-size:21px;padding-to
 .review-details{margin:10px 0}.review-details summary{cursor:pointer;font-size:12px;font-weight:700;padding:5px 0}
 .review-note{font-size:10px!important;color:var(--muted);margin-top:10px!important}
 @media(pointer:coarse) and (max-width:1100px){.touch-layout .last-draw{font-size:10px;max-width:34vw;flex:0 1 auto}}
+
+/* Short desktop windows: keep one rack row, reduce chrome rather than the play surface. */
+@media(min-width:700px) and (max-height:540px) and (pointer:fine){
+ body:not(.touch-layout) .table-card{padding:3px}
+ body:not(.touch-layout) .table-frame{padding:3px}
+ body:not(.touch-layout) .table-layout{padding:3px;gap:3px}
+ body:not(.touch-layout) .seat-north .seat-copy span{display:none}
+ body:not(.touch-layout) .seat-north{padding:2px 5px}
+ body:not(.touch-layout) .seat .portrait{width:18px;height:18px}
+ body:not(.touch-layout) .hand-head{flex-wrap:nowrap;gap:3px;margin-bottom:2px}
+ body:not(.touch-layout) .hand-head .section-title{font-size:11px;white-space:nowrap}
+ body:not(.touch-layout) .hand-hint{display:none}
+ body:not(.touch-layout) .hand-head .toolbar{flex:none;gap:3px}
+ body:not(.touch-layout) .hand-head .toolbar .btn{padding:3px 5px;font-size:10px}
+ body:not(.touch-layout) .hand{flex-wrap:nowrap;max-height:none;min-height:0;--tilew:clamp(27px,calc(min(3.5vw,7dvh) * var(--rack-scale,1)),42px);--tileh:calc(var(--tilew)*1.3);padding:5px 4px 6px;overflow-x:auto;overflow-y:hidden}
+ body:not(.touch-layout) .hand .tile{flex:none}
+ body:not(.touch-layout) .actions{flex-wrap:nowrap;overflow-x:auto;gap:3px;margin-top:3px}
+ body:not(.touch-layout) .actions .btn{flex:0 0 auto;padding:4px 6px;font-size:10px;white-space:nowrap}
+ body:not(.touch-layout) .board-notices{display:flex;align-items:stretch;gap:3px;min-width:0}
+ body:not(.touch-layout) .board-notices .move-strip{flex:0 1 auto;max-width:45%;min-width:0;margin:0 0 2px;padding:2px 4px;font-size:10px;white-space:nowrap}
+ body:not(.touch-layout) .board-notices .board-edit-bar{flex:1;min-width:0;margin:0 0 2px;padding:4px;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ body:not(.touch-layout) #moveSummary{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ body:not(.touch-layout) .move-legend{display:none}
+}
+@media(min-width:700px) and (max-width:860px) and (pointer:fine){
+ body:not(.touch-layout) .app>header{min-height:34px;margin-bottom:3px;gap:6px;padding:2px 0}
+ body:not(.touch-layout) header .logo{width:22px;height:25px;font-size:18px}
+ body:not(.touch-layout) header h1{font-size:15px;margin:0}
+ body:not(.touch-layout) header .eyebrow,body:not(.touch-layout) .header-actions .pill{display:none}
+ body:not(.touch-layout) .header-actions .btn{min-height:25px;padding:3px 6px;font-size:11px}
+ body:not(.touch-layout) .topline>div:first-child{display:none}
+ body:not(.touch-layout) .topline .stats{gap:0;flex-wrap:nowrap}
+ body:not(.touch-layout) .topline .stat{display:flex;align-items:center;gap:3px;padding:2px 5px;font-size:10px;white-space:nowrap}
+ body:not(.touch-layout) .topline .stat strong{font-size:11px;margin:0}
+ body:not(.touch-layout) .stock-stack{display:none}
+ body:not(.touch-layout) .board-tools{padding:2px 4px;margin-bottom:2px;min-height:25px;gap:3px}
+ body:not(.touch-layout) .board-tools .btn{font-size:10px;padding:3px 6px}
+}
