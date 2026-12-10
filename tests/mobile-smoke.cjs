@@ -25,12 +25,12 @@ async function test(engine,label){
     const x=tile.x+tile.width/2,y=tile.y+tile.height/2,dx=board.x+board.width/2,dy=board.y+board.height/2;
     await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y,id:1}]});
     for(let i=1;i<=10;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+(dx-x)*i/10,y:y+(dy-y)*i/10,id:1}]});
-    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await cdp.detach();
     await page.waitForFunction(()=>document.querySelectorAll("#board .meld.pending").length===1);
   }else await page.locator("#layBtn").tap();
   assert.equal(await page.locator("#hand .tile").count(),0);
   await page.waitForTimeout(400);
-  await page.locator("#endBtn").tap();
+  if(label==="Chromium"){const b=await page.locator("#endBtn").boundingBox(),cdp=await context.newCDPSession(page);await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:1}]});await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await cdp.detach()}else await page.locator("#endBtn").tap();
   try{await page.locator("#overlay.show").waitFor({state:"visible",timeout:5000})}catch(e){console.error("END DEBUG",await page.evaluate(()=>({status:document.querySelector("#status").textContent,button:document.querySelector("#endBtn").outerHTML,overlay:document.querySelector("#overlay").className,board:document.querySelector("#board").innerText,save:JSON.parse(localStorage.getItem("rummy16.game")||"null")?.finished,hit:(()=>{const r=document.querySelector("#endBtn").getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,300)})()})));throw e}
   assert.match(await page.locator("#resultTitle").innerText(),/Oppgave løst/);
   await page.locator("#resultMenu").tap();
