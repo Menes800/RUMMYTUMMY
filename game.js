@@ -638,7 +638,7 @@ function touchEnd(e){
  if(!points.has(e.pointerId))return;points.delete(e.pointerId);
  if(pinchLock){if(!points.size){pinch=null;pinchLock=false;ignoreMobileClickUntil=Date.now()+350;applyDisplay();store("rummy16.settings",settings);if(started)renderAll()}return}
  const d=mobileDrag;if(!d||d.pointer!==e.pointerId)return;mobileDrag=null;
- if(d.moved){ignoreMobileClickUntil=Date.now()+350;const target=touchZone(e.clientX,e.clientY);clearMobileGhost();if(e.type!=="pointercancel"){e.preventDefault();mobileDrop(d,target,e.clientX,e.clientY)}}
+ if(d.moved){ignoreMobileClickUntil=Date.now()+350;const target=touchZone(e.clientX,e.clientY);clearMobileGhost();if(e.type!=="pointercancel"){const x=e.clientX,y=e.clientY;requestAnimationFrame(()=>mobileDrop(d,target,x,y))}}
 }
 document.addEventListener("pointerdown",touchDown,{passive:false});
 document.addEventListener("pointermove",touchMove,{passive:false});
