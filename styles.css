@@ -662,3 +662,14 @@ body[data-color-style="strong"]:not(.tile-dark) .tile.orange{--suit:#9c4400}
  .touch-layout .actions .btn{min-height:44px}
  .touch-layout .mobile-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Stretch the mobile game to the available viewport, not its content height. */
+@media(pointer:coarse) and (max-width:1100px){
+ .touch-layout .layout{align-items:stretch}
+ .touch-layout .main{height:100%}
+ .touch-layout .table-layout{flex:1 1 0;align-content:stretch}
+ .touch-layout .board-grid{align-self:stretch}
+ .touch-layout .seat-west .seat-count,.touch-layout .seat-east .seat-count{flex-basis:auto}
+ .touch-layout .stats{flex-wrap:nowrap}
+ .touch-layout .rack-scroll{flex:none}
+}
