@@ -592,3 +592,5 @@ body[data-color-style="strong"]:not(.tile-dark) .tile.orange{--suit:#9c4400}
  .touch-layout .focus-status{order:3;flex-basis:100%;max-height:30px}
  .touch-layout .board-tools{max-width:100%}
 }
+
+@media(pointer:coarse) and (max-width:1100px){.touch-layout button:not(.tile-button){touch-action:manipulation}}
