@@ -67,4 +67,7 @@ check(U.season([{date:"2026-12-10",xp:100}],"2026-12").tiers[0].unlocked,"season
 check(U.csv([{x:"=1"}],[["X","x"]]).includes("'=1"),"archive CSV formula protection");
 check(U.validateArchive({format:"RUMMYTUMMY-ARCHIVE",version:1,matches:[],events:[]}).events.length===0,"archive format");
 const watch=U.spectator(123,4);for(let i=0;i<30;i++){const view=watch.step();check(view.board.every(g=>R.meldCheck(g.tiles)),"spectator legal");check(view.stock+view.players.reduce((n,p)=>n+p.count,0)+view.board.reduce((n,g)=>n+g.tiles.length,0)===106,"spectator conservation");if(view.done)break}
+for(const size of [8,16,32]){const cup=U.cupCreate(size,"Human",[{id:"a",name:"A",difficulty:"normal"},{id:"b",name:"B",difficulty:"expert"}],123);for(let i=0;i<Math.log2(size);i++){check(!!U.cupOpponent(cup),"cup opponent");U.cupAdvance(cup,true)}check(cup.champion.key==="human","cup winner "+size);check(cup.rounds.reduce((n,r)=>n+r.pairs.length,0)===size-1,"cup bracket size")}
+const lossCup=U.cupCreate(32,"Human",[{id:"a",name:"A",difficulty:"normal"}],12);U.cupAdvance(lossCup,false);check(lossCup.eliminated&&lossCup.champion.key!=="human","eliminated cup completes");
+const tr={kind:"human",review:{turn:1,available:1,played:0},before:pos,matchId:"abc"};check(U.trainingCandidate(tr).target===1,"training from missed turn");check(U.trainingCandidate({...tr,review:{turn:1,available:1,played:1}},true).target===1,"rewind successful turn");
 console.log("PASS: "+count+" assertions, 1000 deterministic hands, 100 joint planning scenarios, V12 archive and spectator tests.");
