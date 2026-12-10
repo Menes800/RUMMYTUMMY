@@ -848,3 +848,12 @@ body[data-color-style] .replay-board .tile:not(.joker){font-size:21px;padding-to
 .tile-button:focus-visible{outline:2px solid #f4da8b;outline-offset:2px}
 @media(pointer:fine){.tile-button:hover:not(:disabled):not(.selected){filter:brightness(1.025)}}
 @media(prefers-reduced-motion:reduce){.tile.draw-arrival,.tile.table-arrival{animation:none!important}}
+
+/* V11.1: visible active sorting and small extra controls. */
+#sortColor.active,#sortValue.active,#sortManual.active{background:#355746;border-color:#b8d1a4;color:#fff}
+#hand .tile.new-draw{border-bottom-color:var(--suit-accent,#e8b941)!important}
+#hand .tile.draw-arrival{animation-duration:calc(.42s * var(--anim-scale,1))}
+#moveDetailsOverlay{z-index:120}
+#moveDetailsList .review-row p{overflow-wrap:anywhere}
+@media(pointer:coarse) and (max-width:1100px){.touch-layout #stepRedo{display:none!important}.touch-layout .mobile-quick #stepRedo{display:block}}
+@media(min-width:700px) and (max-height:540px) and (pointer:fine){#stepRedo{font-size:10px}.board-notices .move-strip .move-legend{display:none}}

@@ -14,14 +14,14 @@ function jointPlan(hand,board,style="flex",threatened=false,level="hard"){
   const remove=ts=>{const ids=new Set(ts.map(t=>t.id));jokers+=ts.filter(t=>t.color==="joker").length;left=left.filter(t=>!ids.has(t.id))};
   function make(){
    if(left.length<3)return;const opts=R.findMelds(left,400);
-   const plan=level==="master"?P.advancedPlan(left,opts,style,threatened):A.plan(left,opts,style,threatened,level==="expert");
+   const plan=level==="master"||level==="grandmaster"?P.advancedPlan(left,opts,style,threatened):A.plan(left,opts,style,threatened,level==="expert");
    for(const m of plan){const group={tiles:m.tiles.map(copy)};R.stampGroup(group);melds.push(group);remove(m.tiles)}
   }
   function extend(){
    for(let i=0;i<original.length&&left.length;i++){
     const candidates=[];
     for(const t of left)for(const g of table){const valid=R.meldCheck(g.tiles.concat(t));if(valid){
-     const value=order==="risk"?risk(t)*3-A.potential(left.filter(x=>x.id===t.id))*2:order==="runs"?(valid.kind==="Rekke"?20:0)+risk(t):risk(t)*traits.risk-(t.color==="joker"?traits.joker:0)-left.reduce((s,x)=>s+(x.id===t.id?0:A.potential([x,t])),0)*traits.pairs;
+     const value=order==="risk"?risk(t)*3-left.reduce((s,x)=>s+(x.id===t.id?0:A.potential([x,t])),0)*2:order==="runs"?(valid.kind==="Rekke"?20:0)+risk(t):risk(t)*traits.risk-(t.color==="joker"?traits.joker:0)-left.reduce((s,x)=>s+(x.id===t.id?0:A.potential([x,t])),0)*traits.pairs;
      candidates.push({t,g,value})
     }}
     candidates.sort((a,b)=>b.value-a.value||a.t.id-b.t.id||a.g.id-b.g.id);const c=candidates[0];if(!c)break;
@@ -32,7 +32,7 @@ function jointPlan(hand,board,style="flex",threatened=false,level="hard"){
   return {hand:left,board:table,melds,jokers};
  }
  const candidates=[candidate("melds","balanced"),candidate("extensions","balanced")];
- if(level!=="hard")candidates.push(candidate("extensions",style==="run"?"runs":"risk"));
+ if(level!=="hard")candidates.push(candidate("extensions",style==="run"?"runs":"risk"));if(level==="grandmaster"){candidates.push(candidate("melds","risk"),candidate("extensions","runs"))}
  candidates.sort((a,b)=>score(b)-score(a));return candidates[0];
 }
 function performance(matches){
@@ -51,5 +51,9 @@ function mastery(matches){const s=performance(matches);return [
  {name:"Mestermotstand",value:s.masterWins,target:5,description:"Vinn fem kamper på registrert mesterinnstilling."}
  ]}
 function reviewSummary(turns){const rows=(Array.isArray(turns)?turns:[]).filter(t=>t&&Number.isFinite(t.played));return {turns:rows.length, timeouts:rows.filter(t=>t.timedOut===true).length,opened:rows.some(t=>t.opening===true),strongTurns:rows.filter(t=>t.played>=4).length}}
-root.RummyV11=Object.freeze({jointPlan,performance,mastery,reviewSummary});
+function volume(v,fallback){const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.min(100,n)):fallback}
+function tidyOrder(groups){const colors=["blue","red","black","orange"];return groups.slice().sort((a,b)=>{const x=R.meldCheck(a.tiles),y=R.meldCheck(b.tiles);return Number(!x)-Number(!y)||(x?.kind||"").localeCompare(y?.kind||"")||colors.indexOf(x?.displayTiles[0]?.color)-colors.indexOf(y?.displayTiles[0]?.color)||(x?.displayTiles[0]?.value||0)-(y?.displayTiles[0]?.value||0)||a.id-b.id}).map(g=>g.id)}
+function describeMove(oldBoard,board,delta,label){const newIds=new Set(delta.newTiles),movedIds=new Set(delta.movedTiles);const added=board.flatMap(g=>g.tiles).filter(t=>newIds.has(t.id));const parts=[];if(added.length)parts.push("La ut "+added.map(label).join(", "));if(movedIds.size)parts.push("Flyttet/endret "+movedIds.size+" brikker");const changed=board.filter(g=>delta.changedGroups.includes(g.id)||g.tiles.some(t=>newIds.has(t.id)||movedIds.has(t.id)));for(const g of changed.slice(0,5)){const valid=R.meldCheck(g.tiles);if(valid)parts.push(valid.kind+": "+valid.displayTiles.map(label).join(" · "))}return parts.join(" | ")||"Ingen endring på bordet"}
+function records(matches){const rows=(matches||[]).filter(m=>m&&typeof m.win==="boolean");const wins=rows.filter(m=>m.win&&Number.isFinite(m.seconds)&&m.seconds>0);return {fastest:wins.length?Math.min(...wins.map(m=>Math.round(m.seconds))):null,bestTurn:Math.max(0,...rows.map(m=>Number(m.bestTurn)||0)),grandWins:rows.filter(m=>m.win&&m.difficulty==="grandmaster").length}}
+root.RummyV11=Object.freeze({jointPlan,performance,mastery,reviewSummary,volume,tidyOrder,describeMove,records});
 })(globalThis);
