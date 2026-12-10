@@ -194,9 +194,9 @@ function renderPlayers(){
 }
 function renderHand(){
   byId("humanRack").querySelector(".rack-player strong").textContent=settings.name;byId("humanAvatar").textContent=settings.name.slice(0,2).toUpperCase();byId("humanAvatar").dataset.look=settings.avatar||"initial";byId("humanTitle").textContent=V4.collections.find(c=>c.key===settings.title)?.name||"Nykommer";
-  const area=byId("hand");area.replaceChildren();const active=activeHuman();const hand=players[0].hand;sortHand(hand);
+  const area=byId("hand"),oldX=area.scrollLeft,oldY=area.scrollTop;area.replaceChildren();const active=activeHuman();const hand=players[0].hand;sortHand(hand);
   hand.forEach(tile=>{const button=makeTile(tile,true,selected.has(tile.id),active);button.disabled=!active;area.appendChild(button)});
-  byId("handCount").textContent="("+hand.length+")";
+  area.scrollLeft=oldX;area.scrollTop=oldY;byId("handCount").textContent="("+hand.length+")";
   byId("selectHint").textContent=selected.size?selected.size+" valgt · "+(editingTable?"velg nytt sett eller mål":"velg minst 3"):"Velg brikker";
 }
 function boardSignature(groups){
@@ -577,6 +577,8 @@ mobileQuery.addEventListener?.("change",mobileMode);
 byId("mobileInfo").addEventListener("click",()=>{const on=document.body.classList.toggle("mobile-info-open");byId("mobileInfo").setAttribute("aria-expanded",String(on))});
 byId("mobileInfoClose").addEventListener("click",()=>{document.body.classList.remove("mobile-info-open");byId("mobileInfo").setAttribute("aria-expanded","false");byId("mobileInfo").focus()});
 byId("mobileTools").addEventListener("click",()=>{const on=document.body.classList.toggle("mobile-tools-open");byId("mobileTools").setAttribute("aria-expanded",String(on));byId("mobileTools").textContent=on?"Verktøy ▴":"Verktøy ▾";queueFit()});
+byId("handLeft").addEventListener("click",()=>mobileHand.scrollBy({left:-Math.max(100,mobileHand.clientWidth*.65),behavior:"smooth"}));
+byId("handRight").addEventListener("click",()=>mobileHand.scrollBy({left:Math.max(100,mobileHand.clientWidth*.65),behavior:"smooth"}));
 byId("mobileSplit").addEventListener("click",()=>{if(!activeHuman()||selected.size!==1)return;const id=[...selected][0],g=(workingBoard||[]).find(g=>g.tiles.some(t=>t.id===id));if(g)splitAt(g.id,id)});
 function clearMobileGhost(){mobileGhost?.remove();mobileGhost=null;mobileTarget?.classList.remove("drop-target");mobileTarget=null;document.body.classList.remove("touch-dragging")}
 function touchZone(x,y){const el=document.elementFromPoint(x,y);if(!el)return null;if(el.closest("#hand"))return mobileHand;if(el.closest("#board"))return el.closest(".meld:not(.pending)")||mobileBoard;return null}
@@ -604,7 +606,7 @@ function pointerDistance(){const a=[...points.values()];return a.length===2?Math
 function touchDown(e){
  if(e.pointerType!=="touch"||!mobileQuery.matches)return;
  const zone=e.target.closest("#board,#hand");if(!zone)return;
- points.set(e.pointerId,{x:e.clientX,y:e.clientY,zone:zone.id});
+ points.set(e.pointerId,{x:e.clientX,y:e.clientY,zone:zone.id,pan:zone.id==="board"&&!e.target.closest(".tile-button,.group-handle,button")});
  if(points.size===2&&[...points.values()].every(p=>p.zone==="board")){
   const distance=pointerDistance();if(distance>0){pinch={distance,start:settings.autoFit==="on"&&!freeLayout?fitFactor:boardZoom};pinchLock=true;mobileDrag=null;clearMobileGhost();e.preventDefault()}return
  }
@@ -620,7 +622,7 @@ function touchMove(e){
   e.preventDefault();settings.autoFit="off";boardZoom=Math.max(.58,Math.min(1.65,Math.round(pinch.start*pointerDistance()/pinch.distance*100)/100));mobileBoard.style.setProperty("--zoom",String(boardZoom));mobileBoard.style.setProperty("--fit-scale","1");fitFactor=boardZoom;byId("zoomLabel").textContent=Math.round(boardZoom*100)+" %";return
  }
  if(pinchLock)return;
- const d=mobileDrag;if(!d||d.pointer!==e.pointerId)return;
+ const d=mobileDrag;if(!d||d.pointer!==e.pointerId){if(prior.pan&&points.size===1){e.preventDefault();mobileBoard.scrollLeft-=e.clientX-prior.x;mobileBoard.scrollTop-=e.clientY-prior.y}return}
  if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)return;
  e.preventDefault();
  if(!d.moved){
