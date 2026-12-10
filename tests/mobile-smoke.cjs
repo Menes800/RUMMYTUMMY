@@ -5,7 +5,7 @@ async function test(engine,label){
  const browser=await engine.launch({headless:true});
  try{
   const context=await browser.newContext({...devices["iPhone 13 Pro Max"],viewport:{width:926,height:428},screen:{width:926,height:428},isMobile:true,hasTouch:true,serviceWorkers:"allow"});
-  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+  const page=await context.newPage(),errors=[];page.setDefaultTimeout(10000);page.on("pageerror",e=>{errors.push(e.message);console.error("PAGE ERROR",e.stack||e.message)});page.on("console",msg=>{if(msg.type()==="error")console.error("BROWSER",msg.text())});
   await page.goto(url,{waitUntil:"networkidle"});
   await page.locator("#startBtn").waitFor({state:"visible"});
   assert.ok(await page.locator("body").evaluate(e=>e.classList.contains("touch-layout")));
@@ -29,7 +29,10 @@ async function test(engine,label){
     await page.waitForFunction(()=>document.querySelectorAll("#board .meld.pending").length===1);
   }else await page.locator("#layBtn").tap();
   assert.equal(await page.locator("#hand .tile").count(),0);
-  await page.locator("#endBtn").tap();await page.locator("#overlay.show").waitFor({state:"visible"});
+  await page.waitForTimeout(400);
+  await page.locator("#endBtn").tap();
+  try{await page.locator("#overlay.show").waitFor({state:"visible",timeout:5000})}catch(e){console.error("END DEBUG",await page.evaluate(()=>({status:document.querySelector("#status").textContent,button:document.querySelector("#endBtn").outerHTML,overlay:document.querySelector("#overlay").className,board:document.querySelector("#board").innerText,save:JSON.parse(localStorage.getItem("rummy16.game")||"null")?.finished,hit:(()=>{const r=document.querySelector("#endBtn").getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,300)})()})));throw e}
+  assert.match(await page.locator("#resultTitle").innerText(),/Oppgave løst/);
   await page.locator("#resultMenu").tap();
   await page.setViewportSize({width:428,height:926});
   await page.locator("#modeSetting").selectOption("puzzle");await page.locator("#puzzleSetting").selectOption("1");await page.locator("#startBtn").tap();
