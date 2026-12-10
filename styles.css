@@ -865,3 +865,6 @@ body[data-color-style] .replay-board .tile:not(.joker){font-size:21px;padding-to
 .tile-pearl .tile{background:linear-gradient(135deg,#fffdf9,#e9e3de)!important}.tile-platinum .tile{background:linear-gradient(135deg,#fff,#dfe8ed)!important}.tile-ultimate .tile{background:linear-gradient(135deg,#fffdf4,#f4e6ba)!important}
 body.custom-felt .table-frame,body.custom-felt .table-layout{background:var(--custom-felt)!important}
 .home-nav{flex-wrap:wrap}
+
+/* V13 optional accounts */
+.free-play-note{font-size:12px;margin:4px 0 8px;line-height:1.4}#accountStatus{overflow-wrap:anywhere}#accountControls .menu-actions{flex-wrap:wrap}#accountForm input{width:100%;min-width:0}#accountLocalNote{overflow-wrap:anywhere}
