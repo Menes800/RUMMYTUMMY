@@ -8,7 +8,7 @@ const assert=require("node:assert/strict");
   page.on("pageerror",e=>errors.push(e.message));
   await page.goto("http://127.0.0.1:4173/",{waitUntil:"networkidle"});
   await page.locator("#startBtn").waitFor({state:"visible"});
-  assert.match(await page.title(),/V10\.0/);
+  assert.match(await page.title(),/V10\.1/);
   await page.locator('[data-page="stats"]').click();
   await page.locator("#premiumStats").waitFor({state:"visible"});
   assert.match(await page.locator("#premiumStats").innerText(),/Rivalanalyse/);
