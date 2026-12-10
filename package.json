@@ -1,12 +1,13 @@
 {
   "name": "rummytummy",
   "private": true,
-  "version": "1.0.0",
+  "version": "10.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "start": "vite --host 0.0.0.0",
-    "build": "vite build"
+    "build": "vite build",
+    "test": "node tests/premium.test.cjs"
   },
   "devDependencies": {
     "vite": "^6.4.0"

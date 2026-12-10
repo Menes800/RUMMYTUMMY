@@ -18,7 +18,7 @@ function assignJokers(tiles,jokers,assignments){
   return result;
 }
 function meldCheck(tiles){
-  if(tiles.length<3||tiles.length>13||new Set(tiles.map(t=>t.id)).size!==tiles.length)return null;
+  if(!Array.isArray(tiles)||tiles.length<3||tiles.length>13||tiles.some(t=>!t||!Number.isInteger(t.id)||t.id<0||!(t.color==="joker"?t.value===0:colors.includes(t.color)&&Number.isInteger(t.value)&&t.value>=1&&t.value<=13))||new Set(tiles.map(t=>t.id)).size!==tiles.length)return null;
   const natural=tiles.filter(t=>t.color!=="joker"),jokers=tiles.filter(t=>t.color==="joker");
   let best=null;
   if(tiles.length<=4&&natural.length>0){

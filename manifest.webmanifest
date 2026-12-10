@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "RUMMYTUMMY – Classic Table",
+  "name": "RUMMYTUMMY – Premium Classic",
   "short_name": "RUMMYTUMMY",
-  "description": "Klassisk tallbrikkespill for én spiller mot AI.",
+  "description": "Rummy for én spiller mot taktiske, lokale motspillere. Spill offline og bygg karriere.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

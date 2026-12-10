@@ -1,0 +1,41 @@
+const { chromium } = require("playwright");
+const assert=require("node:assert/strict");
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const context=await browser.newContext({viewport:{width:1366,height:768}});
+  const page=await context.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto("http://127.0.0.1:4173/",{waitUntil:"networkidle"});
+  await page.locator("#startBtn").waitFor({state:"visible"});
+  assert.match(await page.title(),/V10\.0/);
+  await page.locator('[data-page="stats"]').click();
+  await page.locator("#premiumStats").waitFor({state:"visible"});
+  assert.match(await page.locator("#premiumStats").innerText(),/Rivalanalyse/);
+  await page.locator('[data-page="play"]').click();
+  await page.locator("#playerSetting").selectOption("2");
+  await page.locator("#difficultySetting").selectOption("easy");
+  await page.locator("#timeSetting").selectOption("0");
+  await page.locator("#startBtn").click();
+  await page.waitForFunction(()=>!document.getElementById("coachBtn").disabled);
+  assert.ok(await page.locator("#hand .tile").count()>=14);
+  await page.locator("#coachBtn").click();
+  assert.ok(await page.locator("#coachPanel").isVisible());
+  assert.match(await page.locator("#coachText").innerText(),/håndpoeng/);
+  await page.locator("#coachClose").click();
+  await page.locator("#endBtn").click();
+  await page.waitForFunction(()=>!document.getElementById("coachBtn").disabled);
+  await page.locator("#newGameTop").click();
+  await page.locator('[data-page="settings"]').click();
+  const download=page.waitForEvent("download");
+  await page.locator("#exportSave").click();assert.match((await download).suggestedFilename(),/rummytummy-.*\.json/);
+  await page.reload({waitUntil:"networkidle"});
+  await page.locator("#resumeBtn").waitFor({state:"visible"});
+  assert.ok(await page.locator("#resumeBtn").isEnabled());
+  await page.locator("#resumeBtn").click();
+  await page.locator("#hand .tile").first().waitFor({state:"visible"});
+  assert.ok(await page.locator("#board").isVisible());
+  assert.deepEqual(errors,[],"Browser runtime errors");
+  console.log("PASS: desktop boot, stats, new game, hand coach, draw, backup and resume");
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

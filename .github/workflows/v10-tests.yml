@@ -1,0 +1,27 @@
+name: RummyTummy V10 tests
+on:
+  push:
+    branches: [main, v10-premium]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Start static server and run browser smoke test
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/rummy-server.log 2>&1 &
+          server=$!
+          trap 'kill $server || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          node tests/browser-smoke.cjs
