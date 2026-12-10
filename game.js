@@ -172,7 +172,7 @@ function renderBoard(){
   }else hint.textContent="";
   const groups=editingTable?(workingBoard||[]):board;
   if(!groups.length&&!staged.length){const empty=document.createElement("div");empty.className="empty";empty.innerHTML='<div class="spark">✦</div><strong>Bordet er klart</strong><span>Legg ut den første gyldige gruppen eller rekken. Første utlegg må være minst '+openingTarget()+' poeng.</span>';area.appendChild(empty);fitBoard(true);return}
-  const cards=orderGroups(groups).map(group=>renderMeld(group,false,editingTable&&activeHuman()));if(!editingTable)staged.forEach(group=>cards.push(renderMeld(group,true,false)));if(freeLayout)positionFree(area,cards);else cards.forEach(card=>area.append(card));fitBoard(false);area.scrollLeft=oldX;area.scrollTop=oldY;
+  const cards=orderGroups(groups).map(group=>renderMeld(group,false,editingTable&&activeHuman()));if(!editingTable)staged.forEach(group=>cards.push(renderMeld(group,true,false)));if(freeLayout){area.style.setProperty("--fit-scale","1");positionFree(area,cards)}else cards.forEach(card=>area.append(card));fitBoard(false);area.scrollLeft=oldX;area.scrollTop=oldY;
 }
 function renderPlayers(){
   const seats=[{index:3,id:"seatWest"},{index:1,id:"seatNorth"},{index:2,id:"seatEast"}];
@@ -528,7 +528,7 @@ function applyDisplay(){
 function fillDisplay(){for(const [key,id] of Object.entries(displayFields))byId(id).value=String(settings[key]??V6.defaults[key])}
 function saveDisplay(){const values=Object.fromEntries(Object.entries(displayFields).map(([key,id])=>[key,byId(id).value]));Object.assign(settings,V6.display(values));applyDisplay();store("rummy16.settings",settings);saveGame();if(started)renderAll();fillDisplay();byId("dataStatus").textContent="Bordoppsettet er lagret."}
 function toggleAutoFit(){if(freeLayout){freeLayout=false;groupPositions={};settings.autoFit="on"}else settings.autoFit=settings.autoFit==="on"?"off":"on";if(settings.autoFit==="off"&&!freeLayout)boardZoom=fitFactor;applyDisplay();store("rummy16.settings",settings);if(started)renderAll()}
-function fitBoard(empty=false){const area=byId("board");if(!area)return;const auto=settings.autoFit==="on"&&!freeLayout;area.classList.toggle("auto-fit",auto);if(!auto||empty){fitFactor=auto?1:boardZoom;area.style.setProperty("--fit-scale","1");area.classList.remove("fit-overflow");byId("zoomLabel").textContent=Math.round(fitFactor*100)+" %";fitSignature="";return}
+function fitBoard(empty=false){const area=byId("board");if(!area)return;const auto=settings.autoFit==="on"&&!freeLayout;byId("autoFitBtn").setAttribute("aria-pressed",String(auto));byId("autoFitBtn").textContent=auto?"Auto ✓":"Auto";area.classList.toggle("auto-fit",auto);if(!auto||empty){fitFactor=auto?1:boardZoom;area.style.setProperty("--fit-scale","1");area.classList.remove("fit-overflow");byId("zoomLabel").textContent=Math.round(fitFactor*100)+" %";fitSignature="";return}
  const groups=(editingTable?workingBoard||[]:board.concat(staged));const sig=[area.clientWidth,area.clientHeight,settings.boardSize,settings.spacing,settings.seats,editingTable,activeHuman(),...orderGroups(groups).map(g=>g.tiles.length)].join(":");
  if(sig===fitSignature){area.style.setProperty("--fit-scale",String(fitFactor));byId("zoomLabel").textContent=Math.round(fitFactor*100)+" %";return}
  if(!area.clientWidth||!area.clientHeight){fitSignature="";return}
