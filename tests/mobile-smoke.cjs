@@ -16,7 +16,7 @@ async function test(engine,label){
   assert.ok(layout.board>=150,"landscape board "+JSON.stringify(layout));
   assert.ok(layout.hand<=layout.viewport+1&&layout.end<=layout.viewport+1,"landscape controls visible "+JSON.stringify(layout));
   assert.ok(layout.doc<=layout.width+1,"no horizontal document overflow");assert.ok(await page.locator(".actions").evaluate(e=>e.scrollWidth<=e.clientWidth+1),"no scrolling primary actions");assert.ok(!(await page.locator(".board-tools").isVisible()));console.log(label+" layout",JSON.stringify(layout));
-  await page.locator("#mobileTools").tap();assert.ok(await page.locator("#mobileQuick").isVisible());await page.locator('[data-mobile-action="mobileInfo"]').tap();assert.ok(await page.locator("#mobileInfoPanel").isVisible());await page.locator("#mobileInfoClose").tap();
+  await page.locator("#mobileTools").tap();await page.locator("#mobileQuick").waitFor({state:"visible"});await page.locator('[data-mobile-action="mobileInfo"]').tap();await page.locator("#mobileInfoPanel").waitFor({state:"visible"});await page.locator("#mobileInfoClose").tap();
   await page.locator("#mobileTools").tap();assert.ok(await page.locator('[data-mobile-action="autoPlace"]').isVisible());await page.locator("#mobileQuickClose").tap();
   for(const tile of await page.locator("#hand .tile").all())await tile.tap();
   assert.equal(await page.locator("#hand .tile.selected").count(),3);
@@ -27,7 +27,7 @@ async function test(engine,label){
     for(let i=1;i<=10;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+(dx-x)*i/10,y:y+(dy-y)*i/10,id:1}]});
     await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await cdp.detach();
     await page.waitForFunction(()=>document.querySelectorAll("#board .meld.pending").length===1);
-  }else await page.locator("#layBtn").tap();
+  }else {await page.locator("#layBtn").tap();await page.waitForFunction(()=>document.querySelectorAll("#hand .tile").length===0)}
   assert.equal(await page.locator("#hand .tile").count(),0);
   await page.waitForTimeout(400);
   await page.locator("#endBtn").tap();

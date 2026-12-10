@@ -651,19 +651,26 @@ document.addEventListener("pointerup",touchEnd,{passive:false});
 document.addEventListener("pointercancel",touchEnd,{passive:false});
 document.addEventListener("click",e=>{if(Date.now()<ignoreMobileClickUntil&&e.target.closest("#board,#hand")){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("contextmenu",e=>{if(mobileQuery.matches&&e.target.closest("#board,#hand"))e.preventDefault()},true);
-let touchButton=null,lastTouchButton=null;
+/* Prefer native click. A delayed fallback handles missed clicks after a touch drag.
+   Limit to the primary action row so opening a panel never generates a second click. */
+let touchButton=null,pendingTouchClick=null,lastFallback=null;
 document.addEventListener("pointerdown",e=>{
  if(e.pointerType!=="touch"||!mobileQuery.matches)return;
- const b=e.target.closest("button:not(.tile-button)");if(!b||b.disabled||!b.closest(".app,.mobile-quick,.overlay,.menu-overlay,.modal-extra"))return;
+ const b=e.target.closest(".actions button");if(!b||b.disabled)return;
  touchButton={id:e.pointerId,b,x:e.clientX,y:e.clientY};
 },true);
 document.addEventListener("pointercancel",e=>{if(touchButton?.id===e.pointerId)touchButton=null},true);
 document.addEventListener("pointerup",e=>{
  const t=touchButton;if(!t||t.id!==e.pointerId)return;touchButton=null;
  if(t.b.disabled||!t.b.isConnected||Math.hypot(e.clientX-t.x,e.clientY-t.y)>12||document.elementFromPoint(e.clientX,e.clientY)?.closest("button")!==t.b)return;
- lastTouchButton={b:t.b,until:Date.now()+500};e.preventDefault();t.b.click()
+ const pending={b:t.b,timer:null};pendingTouchClick=pending;
+ pending.timer=setTimeout(()=>{if(pendingTouchClick!==pending)return;pendingTouchClick=null;if(t.b.disabled||!t.b.isConnected)return;lastFallback={b:t.b,until:Date.now()+500};t.b.click()},100)
 },true);
-document.addEventListener("click",e=>{if(e.isTrusted&&lastTouchButton&&Date.now()<lastTouchButton.until&&e.target.closest("button")===lastTouchButton.b){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(pendingTouchClick?.b===b){clearTimeout(pendingTouchClick.timer);pendingTouchClick=null}
+ if(e.isTrusted&&lastFallback&&Date.now()<lastFallback.until&&b===lastFallback.b){e.preventDefault();e.stopImmediatePropagation()}
+},true);
 mobileMode();
 applyTheme();restoreGame();applyTheme();showMenu();
 })();
