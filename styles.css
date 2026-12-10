@@ -857,3 +857,11 @@ body[data-color-style] .replay-board .tile:not(.joker){font-size:21px;padding-to
 #moveDetailsList .review-row p{overflow-wrap:anywhere}
 @media(pointer:coarse) and (max-width:1100px){.touch-layout #stepRedo{display:none!important}.touch-layout .mobile-quick #stepRedo{display:block}}
 @media(min-width:700px) and (max-height:540px) and (pointer:fine){#stepRedo{font-size:10px}.board-notices .move-strip .move-legend{display:none}}
+
+/* V12: local archive, career, training and spectator panels. */
+.archive-row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0}
+.archive-row>div{display:grid;gap:4px;min-width:0}.archive-row small{color:var(--muted);font-size:11px}.archive-event{border-bottom:1px solid var(--line);padding:8px 0}.archive-event summary{cursor:pointer;font-weight:700;font-size:12px}.archive-event p{font-size:11px;overflow-wrap:anywhere}
+#ultimateCareer progress{width:100%;accent-color:#c7b46f}#ultimateSeason,#ultimateTrophies{display:grid;gap:4px}#watchSummary{font-size:12px;margin:8px 0}#watchBoard,#archiveDetail .replay-board{max-height:320px;overflow:auto}
+.tile-pearl .tile{background:linear-gradient(135deg,#fffdf9,#e9e3de)!important}.tile-platinum .tile{background:linear-gradient(135deg,#fff,#dfe8ed)!important}.tile-ultimate .tile{background:linear-gradient(135deg,#fffdf4,#f4e6ba)!important}
+body.custom-felt .table-frame,body.custom-felt .table-layout{background:var(--custom-felt)!important}
+.home-nav{flex-wrap:wrap}
