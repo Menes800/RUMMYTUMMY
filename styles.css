@@ -465,3 +465,5 @@ body[data-color-style="maximum"] .tile.orange::after{width:0;height:0;border-lef
 }
 @media(max-width:860px){.board-grid{--tilew:clamp(23px,calc(4.4vw * var(--board-size,1) * var(--zoom,1) * var(--fit-scale,1)),48px)}}
 @media(prefers-reduced-motion:reduce){.tile.draw-arrival,.tile.table-arrival,.result-reward{animation:none!important}}
+
+.move-legend{display:inline-flex;align-items:center;gap:4px;flex:none;color:#e5f3f3;font-size:10px}.move-legend i{display:inline-block;width:8px;height:8px;border-radius:1px}.legend-new{border:2px solid #65e9a6}.legend-moved{border:2px dashed #83d8fa}@media(max-width:1050px){.move-legend{display:none}}.board-grid.fit-overflow{scrollbar-color:#c9b784 #18392a}
