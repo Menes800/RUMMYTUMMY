@@ -1,5 +1,5 @@
 /* V4 offline shell; only same-origin requests inside the game scope. */
-const CACHE="rummytummy-v10.1";
+const CACHE="rummytummy-v10.2";
 const SHELL=["./","./index.html","./styles.css?v=10.0","./rules.js?v=10.0","./ai.js?v=10.0","./career.js?v=10.0","./competition.js?v=10.0","./experience.js?v=10.0","./premium.js?v=10.0","./game.js?v=10.0","./pwa.js?v=10.0","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith("rummytummy-")&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
