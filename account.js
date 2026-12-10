@@ -9,17 +9,17 @@ function localKey(key,id){return uuid(id)?"rummy13.user."+id+"."+key:key}
 function dbName(id){return uuid(id)?"RummyTummyArchive-"+id:"RummyTummyArchive"}
 function select(id){if(id!=="guest"&&!uuid(id))throw Error("Ugyldig konto");root.localStorage.setItem(activeKey,JSON.stringify(id))}
 const tokenKey=id=>localKey("session",id),metaKey=id=>localKey("cloud-meta",id);
-function meta(id){const m=read(metaKey(id),{});return {revision:Number.isSafeInteger(m.revision)&&m.revision>0?m.revision:null,dirty:m.dirty!==false,last:typeof m.last==="string"?m.last:null}}
+function meta(id){const m=read(metaKey(id),{});return {revision:Number.isSafeInteger(m.revision)&&m.revision>0?m.revision:null,dirty:m.dirty!==false,last:typeof m.last==="string"?m.last:null,stamp:typeof m.stamp==="string"?m.stamp:""}}
 function writeMeta(id,m){root.localStorage.setItem(metaKey(id),JSON.stringify(m))}
-function mark(id){if(uuid(id)){const m=meta(id);if(!m.dirty)writeMeta(id,{...m,dirty:true})}}
+function mark(id){if(uuid(id)){const m=meta(id);writeMeta(id,{...m,dirty:true,stamp:String(Date.now())+"-"+Math.random().toString(36).slice(2)})}}
 function decision(m,remote,action="auto"){if(action==="pull")return remote?"pull":"missing";if(!remote)return m.revision===null||action==="push"?"insert":"conflict";if(action==="push")return "update";if(m.revision!==remote.revision)return "conflict";return m.dirty?"update":"clean"}
-function errorText(e){return e?.status===401?"Logg inn på nytt for å synkronisere.":e?.status===429?"For mange forespørsler. Prøv igjen senere.":e?.name==="AbortError"?"Tilkoblingen tok for lang tid. Lokale data beholdes.":String(e?.message||"Tilkobling mislyktes.").slice(0,220)}
+function errorText(e){return e?.code==="email_address_not_authorized"?"Registrering med denne e-postadressen er ikke tilgjengelig ennå. Bruk gjestemodus gratis.":e?.status===401?"Logg inn på nytt for å synkronisere.":e?.status===429?"For mange forespørsler. Prøv igjen senere.":e?.name==="AbortError"?"Tilkoblingen tok for lang tid. Lokale data beholdes.":String(e?.message||"Tilkobling mislyktes.").slice(0,220)}
 async function request(path,{method="GET",body,token,prefer}={}){
  if(!root.navigator?.onLine)throw Error("Offline – lokale data beholdes.");
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
  try{const headers={apikey:KEY,Accept:"application/json"};if(token)headers.Authorization="Bearer "+token;if(body!==undefined)headers["Content-Type"]="application/json";if(prefer)headers.Prefer=prefer;
  const res=await root.fetch(URL+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:ctrl.signal,cache:"no-store",credentials:"omit"});const raw=await res.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{}
- if(!res.ok){const e=Error(typeof data?.msg==="string"?data.msg:typeof data?.message==="string"?data.message:typeof data?.error_description==="string"?data.error_description:"Tjenesten svarte "+res.status);e.status=res.status;throw e}return data;
+ if(!res.ok){const e=Error(typeof data?.msg==="string"?data.msg:typeof data?.message==="string"?data.message:typeof data?.error_description==="string"?data.error_description:"Tjenesten svarte "+res.status);e.status=res.status;e.code=data?.error_code||data?.code;throw e}return data;
  }finally{clearTimeout(timer)}
 }
 function sessionFrom(data){const id=data?.user?.id;if(!uuid(id)||typeof data.access_token!=="string"||typeof data.refresh_token!=="string")throw Error("Innloggingen ga ingen gyldig økt.");return {id,email:String(data.user.email||""),access:data.access_token,refresh:data.refresh_token,expires:Date.now()+Math.max(30,Number(data.expires_in)||3600)*1000}}
