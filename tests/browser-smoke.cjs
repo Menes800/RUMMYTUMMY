@@ -24,6 +24,17 @@ const assert=require("node:assert/strict");
   assert.ok(chrome.boardTop<=150,"Compact top: "+JSON.stringify(chrome));
   assert.ok(chrome.handBottom<=chrome.height+1&&chrome.doc<=chrome.width+1,"Fit viewport: "+JSON.stringify(chrome));
   console.log("PASS: desktop compact chrome "+JSON.stringify(chrome));
+  // Test short effective viewports, e.g. browser zoom and toolbars on laptops.
+  for(const [width,height] of [[1100,540],[1000,480],[900,420],[800,450],[1366,768]]){
+   await page.setViewportSize({width,height});
+   const layout=await page.evaluate(()=>{const end=document.querySelector("#endBtn").getBoundingClientRect(),rack=document.querySelector("#hand").getBoundingClientRect(),board=document.querySelector("#board").getBoundingClientRect();return {width:innerWidth,height:innerHeight,end:end.bottom,rack:rack.bottom,board:board.height,docHeight:document.documentElement.scrollHeight,bodyHeight:document.body.scrollHeight,scrollY:scrollY}});
+   assert.ok(layout.end<=height+1&&layout.rack<=height+1&&layout.board>=40&&layout.scrollY===0,"Short viewport "+JSON.stringify(layout));
+   assert.ok(layout.docHeight<=height+1&&layout.bodyHeight<=height+1,"No page overflow "+JSON.stringify(layout));
+   console.log("PASS: desktop fit "+JSON.stringify(layout));
+  }
+  const suits=await page.evaluate(()=>["blue","red","black","orange"].map(suit=>{const e=document.createElement("span");e.className="tile "+suit;e.textContent="13";document.querySelector("#hand").append(e);const c=getComputedStyle(e),mark=getComputedStyle(e,"::after");const value={suit,color:c.color,edge:c.borderBottomColor,mark:mark.content};e.remove();return value}));
+  assert.equal(new Set(suits.map(s=>s.mark)).size,4);assert.equal(new Set(suits.map(s=>s.color)).size,4);assert.equal(new Set(suits.map(s=>s.edge)).size,4);
+  console.log("PASS: four distinct suit colors and symbols "+JSON.stringify(suits));
   await page.locator("#coachBtn").click();
   assert.ok(await page.locator("#coachPanel").isVisible());
   assert.match(await page.locator("#coachText").innerText(),/håndpoeng/);
