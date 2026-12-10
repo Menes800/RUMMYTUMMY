@@ -1,7 +1,7 @@
 /* RummyTummy deterministic regression suite — npm test */
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict"),path=require("node:path");
 const ctx=vm.createContext({});
-for(const file of ["rules.js","ai.js","career.js","competition.js","experience.js","premium.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),ctx,{filename:file});
+for(const file of ["rules.js","ai.js","career.js","competition.js","experience.js","premium.js","v11.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),ctx,{filename:file});
 const {RummyRules:R,RummyAI:A,RummyV10:P,RummyV4:C}=ctx;
 let count=0;function check(condition,label){assert.ok(condition,label);count++}
 const t=(id,value,color)=>({id,value,color,jokerAs:null});
@@ -40,5 +40,23 @@ check(C.gameValid(null),"empty saved game accepted");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8"),game=fs.readFileSync(path.join(__dirname,"..","game.js"),"utf8");
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 for(const id of new Set([...game.matchAll(/byId\("([^"]+)"\)/g)].map(m=>m[1])))check(ids.has(id),"DOM id "+id);
-for(const file of ["rules.js","ai.js","career.js","competition.js","experience.js","premium.js","game.js","pwa.js","sw.js"])new vm.Script(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),{filename:file});
-console.log("PASS: "+count+" assertions, 1000 deterministic hands.");
+for(const file of ["rules.js","ai.js","career.js","competition.js","experience.js","premium.js","v11.js","game.js","pwa.js","sw.js"])new vm.Script(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),{filename:file});
+const V=ctx.RummyV11;
+// Each candidate must preserve every tile, board legality and untouched inputs.
+for(let n=0;n<100;n++){
+ const pool=deck.slice();for(let i=pool.length-1;i>0;i--){const k=Math.floor(random()*(i+1));[pool[i],pool[k]]=[pool[k],pool[i]]}
+ const hand=pool.slice(0,14),rest=pool.slice(14),groups=R.findMelds(rest.slice(0,20),100).slice(0,1).map((m,i)=>({id:i,tiles:m.tiles})),before=JSON.stringify([hand,groups]);
+ const plan=V.jointPlan(hand,groups,["safe","bold","run","group","joker","flex"][n%6],n%2===0,"hard");
+ const all=plan.hand.concat(plan.board.flatMap(g=>g.tiles),plan.melds.flatMap(g=>g.tiles)),original=hand.concat(groups.flatMap(g=>g.tiles));
+ check(JSON.stringify([hand,groups])===before,"planner immutable");
+ check(all.length===original.length&&new Set(all.map(t=>t.id)).size===original.length&&all.every(t=>original.some(o=>o.id===t.id)),"joint conservation");
+ check(plan.board.concat(plan.melds).every(g=>R.meldCheck(g.tiles)),"joint legal");
+}
+const ext=V.jointPlan([t(4,13,"red")],[{id:1,tiles:[a,b,c]}],"flex",true,"expert");
+check(ext.hand.length===0&&ext.board[0].tiles.length===4,"joint extension wins");
+const perf=V.performance([{win:true,turns:4,tiles:12,points:25,bestTurn:8,difficulty:"master",review:{turns:4,timeouts:0,opened:true,strongTurns:2}}]);
+check(perf.recent.rate===100&&perf.recent.tilesPerTurn===3&&perf.previous.rate===null,"development");
+check(perf.masterWins===1&&perf.clean===1&&perf.strong===2,"mastery metrics");
+check(V.mastery([]).every(x=>x.value===0),"legacy empty career");
+check(V.reviewSummary([{played:4,opening:true},{played:0,timedOut:true}]).timeouts===1,"review timeouts");
+console.log("PASS: "+count+" assertions, 1000 deterministic hands, 100 joint planning scenarios.");
