@@ -829,3 +829,22 @@ body[data-color-style] .replay-board .tile:not(.joker){font-size:21px;padding-to
  body:not(.touch-layout) .board-tools{padding:2px 4px;margin-bottom:2px;min-height:25px;gap:3px}
  body:not(.touch-layout) .board-tools .btn{font-size:10px;padding:3px 6px}
 }
+
+/* V11 — small, purposeful finish, no extra game chrome. */
+.mastery-row{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:7px;background:#ffffff04}
+.mastery-copy{flex:1;min-width:0;display:grid;gap:5px}
+.mastery-copy small{font-size:11px;color:var(--muted)}
+.mastery-copy progress{width:100%;height:6px;accent-color:#c8b579}
+.mastery-row>strong{font-size:11px;white-space:nowrap;color:var(--muted)}
+.mastery-row .mastery-complete{color:#a6dfb4}
+.development-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.development-card{display:grid;gap:5px;padding:10px;border:1px solid var(--line);border-radius:7px;background:#ffffff04}
+.development-card>span,.development-card>small{font-size:11px;color:var(--muted)}
+.development-card>strong{font-size:23px;color:var(--cream)}
+.development-note{grid-column:1/-1;font-size:11px;color:var(--muted);margin:0}
+.review-replay{margin-top:6px}
+.replay-seek{margin:6px 0 10px}
+.replay-seek input{width:100%;accent-color:#d5be89}
+.tile-button:focus-visible{outline:2px solid #f4da8b;outline-offset:2px}
+@media(pointer:fine){.tile-button:hover:not(:disabled):not(.selected){filter:brightness(1.025)}}
+@media(prefers-reduced-motion:reduce){.tile.draw-arrival,.tile.table-arrival{animation:none!important}}
