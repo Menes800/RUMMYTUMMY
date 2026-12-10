@@ -113,7 +113,7 @@ function nextRound(){if(settings.mode==="league"){if(!prepareSeries())return;his
 function dragStart(e,tile){if(!activeHuman()){e.preventDefault();return}dragged=tile.id;if(!selected.has(tile.id)){selected.clear();selected.add(tile.id)}e.dataTransfer.setData("text/plain",String(tile.id));e.dataTransfer.effectAllowed="move";e.currentTarget.classList.add("dragging");for(const el of document.querySelectorAll("[data-tile-id]"))if(selected.has(Number(el.dataset.tileId)))el.classList.add("dragging")}
 function dropZone(el,callback){el.addEventListener("dragover",e=>{if(!activeHuman()||dragged===null)return;e.preventDefault();e.stopPropagation();el.classList.add("drop-target");e.dataTransfer.dropEffect="move"});el.addEventListener("dragleave",e=>{if(!el.contains(e.relatedTarget))el.classList.remove("drop-target")});el.addEventListener("drop",e=>{if(!activeHuman()||dragged===null)return;e.preventDefault();e.stopPropagation();el.classList.remove("drop-target");callback(e);dragged=null;renderAll()})}
 
-function setStatus(message){byId("status").textContent=message;byId("focusStatus").textContent=message}
+function setStatus(message){byId("status").textContent=message;byId("focusStatus").textContent=message;byId("focusStatus").title=message}
 function cloneTile(tile){return {id:tile.id,value:tile.value,color:tile.color,jokerAs:tile.jokerAs?{value:tile.jokerAs.value,color:tile.jokerAs.color}:null}}
 function cloneBoard(groups){return groups.map(g=>({id:g.id,tiles:g.tiles.map(cloneTile)}))}
 function makeGroup(tiles){return {id:nextGroupId++,tiles:tiles.slice()}}
@@ -170,6 +170,7 @@ function renderBoard(){
   if(editingTable){
     hint.textContent=targetGroupId!==null?"Mål valgt. Velg brikker fra hånden eller andre grupper, og trykk «Flytt valgte hit». Du kan også lage en ny gruppe.":"Klikk på brikker for å velge dem. Velg «Velg mål» på en gruppe for å legge brikker dit, eller lag en ny gruppe. Uferdige grupper kan stå slik mens du jobber.";
   }else hint.textContent="";
+  hint.title=hint.textContent;
   const groups=editingTable?(workingBoard||[]):board;
   if(!groups.length&&!staged.length){const empty=document.createElement("div");empty.className="empty";empty.innerHTML='<div class="spark">✦</div><strong>Bordet er klart</strong><span>Legg ut den første gyldige gruppen eller rekken. Første utlegg må være minst '+openingTarget()+' poeng.</span>';area.appendChild(empty);fitBoard(true);return}
   const cards=orderGroups(groups).map(group=>renderMeld(group,false,editingTable&&activeHuman()));if(!editingTable)staged.forEach(group=>cards.push(renderMeld(group,true,false)));if(freeLayout){area.style.setProperty("--fit-scale","1");positionFree(area,cards)}else cards.forEach(card=>area.append(card));fitBoard(false);area.scrollLeft=oldX;area.scrollTop=oldY;
