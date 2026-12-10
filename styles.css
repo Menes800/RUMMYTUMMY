@@ -775,3 +775,19 @@ body[data-color-style] .tile.red::after{content:"◆"}
 body[data-color-style] .tile.black::after{content:"■"}
 body[data-color-style] .tile.orange::after{content:"▲"}
 body[data-color-style] .replay-board .tile:not(.joker){font-size:21px;padding-top:6px}
+
+/* V10.3 — stable hand and persistent draw indication */
+#hand .tile.new-draw{border:2px solid #f0c44c!important;border-bottom:5px solid #e8b941!important;box-shadow:inset 0 0 0 1px #f8de81,0 2px 0 #8a651c,0 0 7px #f8cc5466}
+#hand .tile.new-draw::before{content:"NY";position:absolute;right:0;bottom:0;z-index:2;background:#efcd63;color:#201a0c;font-size:clamp(7px,calc(var(--tilew)*.20),11px);line-height:1;padding:1px 2px;border-radius:2px 0 0 0;font-weight:900;pointer-events:none}
+#hand .tile.draw-arrival{animation:drawArrival .32s ease-out both}
+.last-draw{min-width:0;max-width:260px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#f4d675;font-size:11px;font-weight:800}
+.last-draw[hidden]{display:none!important}
+.review-heading{margin:12px 0 5px;font-size:13px;color:var(--gold)}
+.review-overview{font-weight:750}
+.review-row{padding:7px 8px;border-left:2px solid var(--line);background:#ffffff04;margin:4px 0}
+.review-row strong{display:block;font-size:12px}
+.review-row p{margin:4px 0 0!important;font-size:11px;line-height:1.45}
+.review-good{border-left-color:#9fdbad}.review-improve{border-left-color:#e0bd73}
+.review-details{margin:10px 0}.review-details summary{cursor:pointer;font-size:12px;font-weight:700;padding:5px 0}
+.review-note{font-size:10px!important;color:var(--muted);margin-top:10px!important}
+@media(pointer:coarse) and (max-width:1100px){.touch-layout .last-draw{font-size:10px;max-width:34vw;flex:0 1 auto}}
