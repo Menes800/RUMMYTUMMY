@@ -59,4 +59,4 @@ check(perf.recent.rate===100&&perf.recent.tilesPerTurn===3&&perf.previous.rate==
 check(perf.masterWins===1&&perf.clean===1&&perf.strong===2,"mastery metrics");
 check(V.mastery([]).every(x=>x.value===0),"legacy empty career");
 check(V.reviewSummary([{played:4,opening:true},{played:0,timedOut:true}]).timeouts===1,"review timeouts");
-console.log("PASS: "+count+" assertions, 1000 deterministic hands, 100 joint planning scenarios.");
+const grand=V.jointPlan([t(4,13,"red")],[{id:1,tiles:[a,b,c]}],"run",true,"grandmaster");check(grand.hand.length===0,"grandmaster extension");check(V.volume(120,70)===100&&V.volume(-1,70)===0,"volume bounds");check(V.tidyOrder([{id:2,tiles:[a,b,c]}])[0]===2,"tidy stable");check(V.records([{win:true,seconds:30,bestTurn:6,difficulty:"grandmaster"}]).grandWins===1,"grandmaster records");console.log("PASS: "+count+" assertions, 1000 deterministic hands, 100 joint planning scenarios.");
